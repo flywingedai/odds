@@ -152,7 +152,7 @@ public:
     /// Remove `hash_function(remove)` and add `replace` with that mass.
     Status replace_data_with_data(const D& remove, D replace);
 
-    /// Multiply every weight and `total()` by `factor`.
+    /// Multiply every weight and `total()` by `factor`. `scale(0)` clears the distribution.
     Status scale(BigInt factor);
 
     /// Divide every weight and `total()` by the GCD of entry masses.

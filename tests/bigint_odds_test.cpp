@@ -32,6 +32,19 @@ void test_add_and_reduce() {
     expect(b != nullptr && b->weight == odds::BigInt{2}, "gcd reduce second weight");
 }
 
+void test_scale_zero_and_one() {
+    StringOdds o{identity_hash};
+    expect(o.add("a", odds::BigInt{2}).ok() && o.add("b", odds::BigInt{3}).ok(),
+           "seed bigint scale");
+    expect(o.scale(odds::BigInt{1}).ok(), "bigint scale(1) succeeds");
+    expect(o.size() == 2 && o.total() == odds::BigInt{5} &&
+               o.find("a")->weight == odds::BigInt{2} && o.find("b")->weight == odds::BigInt{3},
+           "bigint scale(1) leaves entries unchanged");
+    expect(o.scale(odds::BigInt{0}).ok(), "bigint scale(0) succeeds");
+    expect(o.size() == 0 && o.total().is_zero() && o.entries().empty(), "bigint scale(0) clears");
+    expect(!o.sample().has_value(), "bigint scale(0) sample is empty");
+}
+
 void test_large_weight_and_add_odds() {
     StringOdds o{identity_hash};
     odds::BigInt huge{1};
@@ -127,6 +140,7 @@ void test_convolve_in_place() {
 
 int main() {
     test_add_and_reduce();
+    test_scale_zero_and_one();
     test_large_weight_and_add_odds();
     test_convolve_and_sample();
     test_convolve_in_place();

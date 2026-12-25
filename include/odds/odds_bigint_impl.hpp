@@ -142,10 +142,11 @@ template <class D, HashKey H, class HashFn, class CopyFn, class CombineFn,
           class DisplayFn, class KeyHash>
 Status OddsBigInt<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn,
                   ConvolveInPlaceFn, DisplayFn, KeyHash>::scale(BigInt factor) {
+    if (factor.is_zero()) {
+        clear();
+        return Status{};
+    }
     if (factor.is_one() || entries_.empty()) {
-        if (factor.is_zero()) {
-            clear();
-        }
         return Status{};
     }
     for (Entry& entry : entries_) {

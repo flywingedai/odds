@@ -169,10 +169,11 @@ Status OddsLongDouble<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, Convolv
     if (!valid) {
         return valid;
     }
+    if (factor == 0.0) {
+        clear();
+        return Status{};
+    }
     if (factor == 1.0 || entries_.empty()) {
-        if (factor == 0.0) {
-            clear();
-        }
         return Status{};
     }
 

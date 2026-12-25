@@ -27,6 +27,7 @@ Hash-index delete swaps the last live entry into the vacated slot so `entries` s
 - `float64` and `long double` refuse NaN, Inf, and negative mass.
 - bigint mass is exact. Convolution stays in `BigInt`.
 - `uint64` convolution and `extend_odds` use `BigInt` intermediates, then narrow. A finished weight that does not fit in `uint64` is refused.
+- `scale(0)` clears the distribution on every backend: no entries, `total == 0`. `scale(1)` leaves entries unchanged.
 
 ## Reduce
 

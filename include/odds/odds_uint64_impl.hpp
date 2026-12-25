@@ -156,10 +156,11 @@ template <class D, HashKey H, class HashFn, class CopyFn, class CombineFn,
           class DisplayFn, class KeyHash>
 Status OddsUint64<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn,
                   ConvolveInPlaceFn, DisplayFn, KeyHash>::scale(std::uint64_t factor) {
+    if (factor == 0) {
+        clear();
+        return Status{};
+    }
     if (factor == 1 || entries_.empty()) {
-        if (factor == 0) {
-            clear();
-        }
         return Status{};
     }
 
