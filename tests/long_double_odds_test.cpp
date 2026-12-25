@@ -1,0 +1,84 @@
+#include "odds/odds.hpp"
+#include "uint64_test_support.hpp"
+
+#include <cmath>
+#include <limits>
+#include <string>
+
+namespace {
+
+auto identity_hash = [](const std::string& s) { return s; };
+
+using StringOdds = odds::OddsLongDouble<std::string, std::string, decltype(identity_hash)>;
+
+long double sum_weights(const StringOdds& o) {
+    long double sum = 0.0L;
+    for (const auto& entry : o.entries()) {
+        sum += entry.weight;
+    }
+    return sum;
+}
+
+void test_add_and_reject() {
+    StringOdds o{identity_hash};
+    expect(o.add("a", 0.25L).ok(), "long double add succeeds");
+    expect(o.add("a", 0.75L).ok(), "long double collision add");
+    expect(o.total() == 1.0L && sum_weights(o) == 1.0L, "long double total invariant");
+    expect(!o.add("b", -1.0L).ok(), "negative weight rejected");
+    expect(!o.add("b", std::numeric_limits<long double>::infinity()).ok(), "inf rejected");
+    expect(!o.add("b", std::numeric_limits<long double>::quiet_NaN()).ok(), "nan rejected");
+}
+
+void test_normalize_and_add_odds() {
+    StringOdds o{identity_hash};
+    expect(o.add("a", 2.0L).ok() && o.add("b", 2.0L).ok(), "seed long double odds");
+    o.reduce();
+    const auto* a = o.find("a");
+    const auto* b = o.find("b");
+    expect(a != nullptr && b != nullptr && std::abs(a->weight - 1.0L) < 1e-15L &&
+               std::abs(b->weight - 1.0L) < 1e-15L,
+           "equal weights reduce to 1");
+    expect(std::abs(o.total() - 2.0L) < 1e-15L, "equal-weight reduce keeps total as entry count");
+
+    StringOdds skewed{identity_hash};
+    expect(skewed.add("lo", 1.0L).ok() && skewed.add("hi", 100.0L).ok(), "seed skewed odds");
+    skewed.reduce();
+    const auto* lo = skewed.find("lo");
+    const auto* hi = skewed.find("hi");
+    expect(lo != nullptr && hi != nullptr && std::abs(lo->weight * hi->weight - 1.0L) < 1e-15L,
+           "reduce sets geometric mean of extremes to 1");
+
+    StringOdds extra{identity_hash};
+    expect(extra.add("c", 1.0L).ok() && extra.add("d", 1.0L).ok(), "seed injected odds");
+    expect(o.add_odds(extra, 1.0L).ok(), "add_odds injects mass");
+    expect(std::abs(o.total() - 3.0L) < 1e-15L, "add_odds grows total by injected mass");
+}
+
+void test_convolve_and_sample() {
+    auto convolve = [](auto*, const StringOdds::Entry& a, const StringOdds::Entry& b) {
+        return std::vector<StringOdds::Entry>{odds::make_entry_long_double<std::string, std::string>(
+            a.data + b.data, a.data + b.data, 1.0L)};
+    };
+    odds::OddsLongDouble<std::string, std::string, decltype(identity_hash), odds::IdentityCopy,
+                         odds::NoHook, odds::NoHook, decltype(convolve)>
+        left{identity_hash, {}, {}, {}, convolve};
+    odds::OddsLongDouble<std::string, std::string, decltype(identity_hash), odds::IdentityCopy,
+                         odds::NoHook, odds::NoHook, decltype(convolve)>
+        right{identity_hash, {}, {}, {}, convolve};
+    expect(left.add("H", 1.0L).ok() && left.add("T", 1.0L).ok(), "left coin");
+    expect(right.add("H", 1.0L).ok() && right.add("T", 1.0L).ok(), "right coin");
+    expect(left.convolve(right).ok(), "long double convolve");
+    expect(left.size() == 4, "HH HT TH TT outcomes");
+    expect(left.total() > 0.0L && std::isfinite(left.total()), "convolve then reduce");
+    const auto drawn = left.sample();
+    expect(drawn.has_value(), "long double sample returns an entry");
+}
+
+}  // namespace
+
+int main() {
+    test_add_and_reject();
+    test_normalize_and_add_odds();
+    test_convolve_and_sample();
+    return finish_tests("long_double_odds_test");
+}

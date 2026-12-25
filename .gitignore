@@ -1,2 +1,8 @@
-*.out
-*.prof
+build/
+a.out
+compile_commands.json
+.cache/
+
+
+.cursor
+.vscode

@@ -1,1 +1,107 @@
-# Odds
+# odds
+
+`odds` is a header-only C++20 library for discrete weighted outcome distributions. Each distribution stores one support point per hash key. Mass is one of four concrete weight types:
+
+- `OddsUint64` — exact `uint64` mass; overflow is refused
+- `OddsFloat64` — `float64` mass; NaN, Inf, and negative weights are refused
+- `OddsLongDouble` — `long double` mass; same refusal rules as `float64`
+- `OddsBigInt` — exact arbitrary-precision integer mass
+
+The library is meant for large enumerations: branching game trees, dice combinations, and other sparse histograms where masses multiply and merge. Payload type `D` is stored by value. For large payloads, store a handle (`std::shared_ptr`, arena index, or ID) as `D` and copy that handle in `CopyFn`.
+
+`Odds` values are not safe for concurrent use. Parallel helpers require the caller to keep payload operations race-free.
+
+Requires GCC or Clang on Linux and C++20.
+
+## Build and test
+
+```bash
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Consumers can add this repository and link the interface target:
+
+```cmake
+add_subdirectory(path/to/odds)
+target_link_libraries(my_app PRIVATE odds)
+```
+
+Include the umbrella header or a single backend:
+
+```cpp
+#include <odds/odds.hpp>
+#include <odds/odds_uint64.hpp>
+```
+
+## Quick start
+
+```cpp
+#include <odds/odds.hpp>
+
+auto hash = [](const std::string& s) { return s; };
+auto o = odds::make_uint64<std::string, std::string>(hash);
+o.add("heads", 1);
+o.add("tails", 1);
+o.reduce();
+for (const auto& entry : o.entries()) {
+    // entry.data, entry.weight
+}
+```
+
+`add` accepts weight `0`. On hash collision, `add` sums weights and keeps the existing payload. `add_combine` also merges payloads with `combine_function`. `add_combine_in_place` stores the `Data` returned by `combine_in_place`.
+
+`add` copies payload `Data` through `copy_function`. The default `IdentityCopy` stores `Data` unchanged.
+
+## Examples
+
+Markdown walkthroughs live in [`examples/`](examples/README.md). Each page shows every public method on that backend:
+
+- [`OddsUint64`](examples/uint64.md)
+- [`OddsFloat64`](examples/float64.md)
+- [`OddsLongDouble`](examples/long_double.md)
+- [`OddsBigInt`](examples/bigint.md)
+
+## Hooks
+
+Construction takes a required `HashFn` (`D -> H`) and optional hooks:
+
+| Hook | Role |
+|------|------|
+| `CopyFn` | Copy payload on insert and `copy()` |
+| `CombineFn` | Merge payloads on `*_combine` collision |
+| `CombineInPlaceFn` | Merge payloads and return the stored `Data` |
+| `ConvolveFn` | `(Odds*, const Entry&, const Entry&) -> vector<Entry>` |
+| `ConvolveInPlaceFn` | `(Odds*, const Entry&, const Entry&) -> void` |
+| `DisplayFn` | Payload to string for `to_string()` |
+| `KeyHash` | Bucket hash for `H`. Defaults to `std::hash<H>` |
+
+`H` must be equality-comparable. If `H` has no `std::hash`, supply `KeyHash`.
+
+## Sampling
+
+`sample()` draws in proportion to mass using a thread-local `std::mt19937_64`. That generator is not cryptographic. For reproducible runs, pass your own engine:
+
+```cpp
+std::mt19937_64 rng{seed};
+auto drawn = o.sample(rng);
+```
+
+Empty distributions, or float distributions with non-positive or non-finite total, return `std::nullopt`.
+
+## Errors
+
+Mutating methods return `Status`. Check `status.ok()` or `status.error`. `error_string(error)` returns a stable name. Failed operations leave the distribution unchanged unless a method documents otherwise.
+
+## Convolution and extend
+
+`convolve` left-folds operands through `convolve_function`. Integer backends accumulate child mass in `BigInt`, apply deferred `localSum` scaling, GCD-reduce, then narrow `uint64` results. A finished `uint64` weight that still does not fit is refused.
+
+`extend` maps each payload, rehashes, and merges collisions by summing weights. `extend_odds` replaces each entry with a child distribution and merges scaled children.
+
+## Iteration
+
+Use `entries()` for dense storage order, `find(key)` for lookup, `sorted_entries(cmp)` for ordered pointers, and `total()` / `size()` for aggregates. Do not assume `first()` is a statistical draw.
+
+Layout and algorithm notes live in [`DESIGN.md`](DESIGN.md).
