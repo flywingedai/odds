@@ -519,8 +519,10 @@ Status OddsBigInt<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn,
 
             for (const Entry& a : current.entries_) {
                 for (const Entry& b : other.entries_) {
+                    const Entry hook_a = copy_entry_bigint(a, current.copy_function);
+                    const Entry hook_b = copy_entry_bigint(b, other.copy_function);
                     const std::vector<Entry> children =
-                        current.convolve_function(&hook_target, a, b);
+                        current.convolve_function(&hook_target, hook_a, hook_b);
                     BigInt local_sum;
                     for (const Entry& child : children) {
                         local_sum += child.weight;
@@ -599,12 +601,14 @@ Status OddsBigInt<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn,
                     if (!status) {
                         return;
                     }
+                    const Entry hook_a = copy_entry_bigint(a, current.copy_function);
+                    const Entry hook_b = copy_entry_bigint(b, other.copy_function);
                     using Result = std::invoke_result_t<ConvolveInPlaceFn&, Self*, const Entry&,
                                                         const Entry&>;
                     if constexpr (std::is_void_v<Result>) {
-                        current.convolve_in_place_hook(&current, a, b);
+                        current.convolve_in_place_hook(&current, hook_a, hook_b);
                     } else {
-                        status = current.convolve_in_place_hook(&current, a, b);
+                        status = current.convolve_in_place_hook(&current, hook_a, hook_b);
                     }
                 }
             }
