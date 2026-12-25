@@ -13,6 +13,7 @@
 - `first()` returns `std::optional<D>` so empty distributions yield `std::nullopt` and `D` need not be default-constructible (#25).
 - `translate` clones each source entry through `CopyFn` before the map call (#32).
 - Combine and combine-in-place collisions clone both payloads through `CopyFn` before the hook and store the result through `CopyFn` (#33).
+- `ConvolveInPlaceFn` returns `Status`. A failed hook write fails `convolve_in_place` and leaves the original distribution unchanged (#34).
 
 ## 0.1.0 — 2026-12-25
 

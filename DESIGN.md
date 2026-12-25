@@ -54,7 +54,7 @@ Integer backends accumulate child mass in `BigInt`, apply deferred `localSum` sc
 
 Float convolution scales a pair when `localSum > 1 + 1e-12`. Long-double convolution uses `1e-15`.
 
-`convolve_in_place` left-folds the same way through `convolve_in_place_hook`. Each step snapshots the previous result as the left operand, cloning each stored payload through `CopyFn`, clears the working copy, and lets the hook write children into that receiver. Each hook call clones both parent entries through `CopyFn`. The original distribution is replaced only after every operand succeeds. A hook that returns a failed `Status` aborts the call.
+`convolve_in_place` left-folds the same way through `convolve_in_place_hook`. Each step snapshots the previous result as the left operand, cloning each stored payload through `CopyFn`, clears the working copy, and lets the hook write children into that receiver. Each hook call clones both parent entries through `CopyFn`. The original distribution is replaced only after every operand succeeds. The hook returns `Status`. A failed status aborts the call and leaves the original distribution unchanged.
 
 A call with no operands returns `empty_operands`. A missing hook returns `nil_convolve_function` or `nil_convolve_in_place`. After those checks, an empty receiver or operand, or one with total mass 0, returns `zero_total` and leaves the distribution unchanged.
 

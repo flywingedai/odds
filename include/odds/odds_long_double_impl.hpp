@@ -718,11 +718,9 @@ Status OddsLongDouble<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, Convolv
                     const Entry hook_b = copy_entry_long_double(b, other.copy_function);
                     using Result = std::invoke_result_t<ConvolveInPlaceFn&, Self*, const Entry&,
                                                         const Entry&>;
-                    if constexpr (std::is_void_v<Result>) {
-                        current.convolve_in_place_hook(&current, hook_a, hook_b);
-                    } else {
-                        status = current.convolve_in_place_hook(&current, hook_a, hook_b);
-                    }
+                    static_assert(std::is_same_v<Result, Status>,
+                                  "ConvolveInPlaceFn must return Status");
+                    status = current.convolve_in_place_hook(&current, hook_a, hook_b);
                 }
             }
         };
