@@ -39,7 +39,7 @@ auto convolve = [](auto*, const odds::EntryUint64<std::string, std::string>& a,
 auto convolve_in_place = [](auto* self,
                             const odds::EntryUint64<std::string, std::string>& a,
                             const odds::EntryUint64<std::string, std::string>& b) {
-    self->add(a.data + b.data, 1);
+    return self->add(a.data + b.data, 1);
 };
 auto display = [](const std::string& s) { return s; };
 
@@ -195,7 +195,7 @@ inplace.add("H", 1);
 inplace.convolve_in_place(inplace.copy());
 ```
 
-`convolve_in_place` copies the current distribution, then calls the in-place hook once per pair. The hook writes children into the receiver, typically with `add`.
+`convolve_in_place` copies the current distribution, clears that working copy before each pairwise step, then calls the in-place hook once per pair. The hook writes children into the receiver, typically with `add`. Return that write's `Status` so a failed mutation fails the call.
 
 ```cpp
 auto labels = odds::make_uint64<std::string, std::string>(hash);

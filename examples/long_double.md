@@ -38,7 +38,7 @@ auto convolve = [](auto*, const odds::EntryLongDouble<std::string, std::string>&
 auto convolve_in_place = [](auto* self,
                             const odds::EntryLongDouble<std::string, std::string>& a,
                             const odds::EntryLongDouble<std::string, std::string>& b) {
-    self->add(a.data + "+" + b.data, 1.0L);
+    return self->add(a.data + "+" + b.data, 1.0L);
 };
 auto display = [](const std::string& s) { return s; };
 
@@ -182,6 +182,8 @@ FullOdds inplace{hash, {}, combine, combine_in_place, convolve, convolve_in_plac
 inplace.add("H", 1.0L);
 inplace.convolve_in_place(inplace.copy());
 ```
+
+`convolve_in_place` copies the current distribution, clears that working copy before each pairwise step, then calls the in-place hook once per pair. The hook writes children into the receiver, typically with `add`. Return that write's `Status` so a failed mutation fails the call.
 
 ```cpp
 auto labels = odds::make_long_double<std::string, std::string>(hash);
