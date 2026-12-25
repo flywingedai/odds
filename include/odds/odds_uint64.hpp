@@ -275,9 +275,11 @@ public:
     /// Not cryptographic. Prefer `sample(engine)` for reproducible runs.
     std::optional<Entry> sample() const;
 
-    /// Payload of the first stored entry, or `D{}` if empty. Not a statistical draw.
-    D first() const {
-        return entries_.empty() ? D{} : copy_function(entries_.front().data);
+    /// Payload of the first stored entry, cloned through `CopyFn`. Empty when
+    /// there are no entries. Not a statistical draw.
+    std::optional<D> first() const {
+        return entries_.empty() ? std::nullopt
+                                : std::optional<D>{copy_function(entries_.front().data)};
     }
 
     /// Sorted presentation using ascending weight.

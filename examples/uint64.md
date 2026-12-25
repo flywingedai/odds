@@ -255,7 +255,7 @@ std::mt19937_64 rng{1};
 auto drawn = labels.sample(rng);  // reproducible
 auto any = labels.sample();       // thread-local mt19937_64, not cryptographic
 
-labels.first();                   // first stored payload, not a statistical draw
+labels.first();                   // optional first payload, or nullopt if empty; not a draw
 labels.to_string();
 labels.exists_hash("a");
 labels.exists_data("a");

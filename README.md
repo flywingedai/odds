@@ -143,6 +143,6 @@ Both methods require at least one operand (`empty_operands` otherwise) and a pre
 
 ## Iteration
 
-Use `entries()` for dense storage order, `find(key)` for lookup, `sorted_entries(cmp)` for ordered pointers, and `total()` / `size()` for aggregates. Do not assume `first()` is a statistical draw.
+Use `entries()` for dense storage order, `find(key)` for lookup, `sorted_entries(cmp)` for ordered pointers, and `total()` / `size()` for aggregates. `first()` returns the first stored payload as `std::optional<D>`, cloned through `CopyFn`, or `std::nullopt` when empty. Do not assume `first()` is a statistical draw.
 
 Layout and algorithm notes live in [`DESIGN.md`](DESIGN.md).

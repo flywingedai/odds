@@ -53,11 +53,25 @@ void test_sorted_early_stop() {
 void test_exists_and_first() {
     auto o = identity_odds();
     expect(!o.exists_data(42) && !o.exists_hash(1), "empty exists is false");
-    expect(o.first() == 0, "first on empty is default");
+    expect(!o.first().has_value(), "first on empty is nullopt");
     expect(o.add(100, 1).ok(), "setup exists");
     expect(o.exists_hash(100) && o.exists_data(100), "exists after insert");
     expect(!o.exists_hash(2) && !o.exists_data(2), "missing keys are absent");
     expect(o.first() == 100, "first returns stored payload");
+}
+
+void test_first_without_default_ctor() {
+    struct Payload {
+        int value;
+        explicit Payload(int v) : value(v) {}
+    };
+    auto hash = [](const Payload& p) { return p.value; };
+    using PayloadOdds = odds::OddsUint64<Payload, int, decltype(hash)>;
+    PayloadOdds o{hash};
+    expect(!o.first().has_value(), "empty first without default ctor");
+    expect(o.add(Payload{7}, 1).ok(), "seed first without default ctor");
+    const auto got = o.first();
+    expect(got.has_value() && got->value == 7, "first without default ctor");
 }
 
 void test_sort_weight_desc_pairs() {
@@ -132,6 +146,7 @@ int main() {
     test_sorted_empty();
     test_sorted_early_stop();
     test_exists_and_first();
+    test_first_without_default_ctor();
     test_sort_weight_desc_pairs();
     test_sorted_weight_asc_desc();
     test_sorted_equal_weights();
