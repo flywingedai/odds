@@ -23,3 +23,10 @@ jobs:
         run: cmake --build build
       - name: Test
         run: ctest --test-dir build --output-on-failure
+      - name: Install
+        run: cmake --install build --prefix "$GITHUB_WORKSPACE/install"
+      - name: Consume installed package
+        run: |
+          cmake -S tests/install_consumer -B consumer-build -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/install"
+          cmake --build consumer-build
+          ./consumer-build/odds_install_consumer
