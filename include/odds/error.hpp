@@ -10,9 +10,9 @@ namespace odds {
 enum class Error {
     /// Success.
     ok = 0,
-    /// Hash hook is missing. Unused while hash is a required constructor argument.
+    /// Reserved. Unused: hash is a required constructor argument.
     nil_hash_function,
-    /// Entry is missing.
+    /// Reserved. Unused by the current library.
     nil_entry,
     /// Combine-on-collision was requested and `combine_function` is `NoHook`.
     nil_combine_function,
@@ -26,7 +26,7 @@ enum class Error {
     uint64_overflow,
     /// A floating weight or total was NaN or Inf.
     non_finite_float,
-    /// A floating or bigint weight was negative.
+    /// A floating weight was negative. `BigInt` mass is unsigned.
     negative_weight,
     /// An operation required a positive injection or removed mass and got 0.
     zero_weight,

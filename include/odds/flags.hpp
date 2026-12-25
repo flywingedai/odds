@@ -16,6 +16,7 @@ enum class OddsFlags : std::uint64_t {
     add_default = 0,
     add_combine = 1u << 0,
     add_combine_in_place = 1u << 1,
+    /// Reserved. Unused by `extend_odds` and `extend_odds_parallel`.
     convolve_in_place = 1u << 2,
 };
 

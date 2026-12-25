@@ -178,6 +178,8 @@ full.merge_combine_in_place(full.copy());
 
 `scale(0)` clears the distribution: no entries, `total() == 0`.
 
+`reduce` returns `Self&`. If scaled weights would be non-finite, it leaves the distribution unchanged. `reduce_parallel` falls back to sequential `reduce` if a worker fails.
+
 ## Convolution and extend
 
 ```cpp
@@ -264,6 +266,8 @@ std::cout << odds::sort_weight_asc_long_double(*ordered.front(), *ordered.back()
           << '\n';
 ```
 
+`sample` returns `std::nullopt` when the distribution is empty or `total()` is not positive and finite.
+
 ## Rehash and translate
 
 ```cpp
@@ -275,6 +279,8 @@ auto as_ints = labels.translate<int, int>(
     [](const auto& entry) { return static_cast<int>(entry.data.size()); },
     [](int n) { return n; });
 ```
+
+`translate` returns a hash-only distribution of the same weight type. On failure it returns an empty distribution.
 
 ## Repeated-trial walkthrough
 

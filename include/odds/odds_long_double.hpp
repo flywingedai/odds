@@ -182,9 +182,11 @@ public:
     Status scale(long double factor);
 
     /// Scale so the geometric mean of the smallest and largest positive weights is 1.
+    /// Returns `Self&`. On failure, leaves the distribution unchanged.
     Self& reduce();
 
     /// Parallel span reduce. `workers == 0` uses hardware concurrency.
+    /// On failure, leaves the distribution unchanged.
     Self& reduce_parallel(unsigned workers = 0);
 
     /// Merge each operand into this distribution. Collision keeps existing data.
@@ -228,6 +230,8 @@ public:
     Status extend(MapFn map);
 
     /// Replace each entry with a child distribution, then merge scaled children.
+    /// `add_combine` and `add_combine_in_place` select the collision policy.
+    /// `convolve_in_place` is reserved and ignored.
     template <class FanFn>
     Status extend_odds(FanFn fan, OddsFlags flags = OddsFlags::add_default);
 
@@ -236,6 +240,7 @@ public:
     Status extend_parallel(MapFn map, unsigned workers = 0);
 
     /// Parallel `extend_odds`. `workers == 0` uses hardware concurrency.
+    /// `convolve_in_place` is reserved and ignored.
     template <class FanFn>
     Status extend_odds_parallel(FanFn fan, OddsFlags flags = OddsFlags::add_default,
                                 unsigned workers = 0);
@@ -260,7 +265,8 @@ public:
     template <class Pred>
     bool condition_all_false(Pred pred) const;
 
-    /// Mass-proportional draw using `rng`. Empty when total mass is 0.
+    /// Mass-proportional draw using `rng`. Empty when the distribution is empty
+    /// or `total()` is not positive and finite.
     template <class URBG>
     std::optional<Entry> sample(URBG& rng) const;
 
@@ -300,6 +306,7 @@ public:
     std::vector<std::pair<H, long double>> hash_weights() const;
 
     /// Map payloads and keys into a new distribution of the same weight type.
+    /// On failure, returns an empty distribution.
     template <class D2, HashKey H2, class MapFn, class HashFn2>
     auto translate(MapFn map, HashFn2 hash) const
         -> OddsLongDouble<D2, H2, HashFn2>;

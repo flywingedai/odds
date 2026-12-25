@@ -94,9 +94,11 @@ Empty distributions, or float distributions with non-positive or non-finite tota
 
 Mutating methods return `Status`. Check `status.ok()` or `status.error`. `error_string(error)` returns a stable name. Failed operations leave the distribution unchanged unless a method documents otherwise.
 
+`Error::nil_hash_function` and `Error::nil_entry` are reserved and unused. Hash is required at construction. `Error::negative_weight` is for floating mass; `BigInt` is unsigned. `OddsFlags::convolve_in_place` is a reserved flag bit unused by `extend_odds`.
+
 ## Convolution and extend
 
-`convolve` left-folds operands through `convolve_function`. Integer backends accumulate child mass in `BigInt`, apply deferred `localSum` scaling, GCD-reduce, then narrow `uint64` results. A finished `uint64` weight that still does not fit is refused.
+`convolve` left-folds operands through `convolve_function`. Integer backends accumulate child mass in `BigInt`, apply deferred `localSum` scaling, GCD-reduce, then narrow `uint64` results. A finished `uint64` weight that still does not fit is refused. `float64` convolution scales a pair when `localSum > 1 + 1e-12`. `long double` uses `1e-15`.
 
 `convolve_in_place` left-folds operands through `convolve_in_place_hook`. The implementation copies the distribution, clears the working copy before each pairwise step, and commits only on success. The hook writes children into the receiver, typically with `add`. Return that write's `Status` so a failed mutation fails the call and leaves the original distribution unchanged.
 

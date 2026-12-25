@@ -16,7 +16,6 @@
 #include "odds/flags.hpp"
 
 #include "odds/entry.hpp"
-#include "odds/hash_index.hpp"
 #include "odds/odds_bigint.hpp"
 #include "odds/odds_float64.hpp"
 #include "odds/odds_long_double.hpp"
