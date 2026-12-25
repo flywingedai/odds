@@ -7,6 +7,11 @@
 
 namespace odds {
 
+/// `CopyFn` clones a stored payload on insert and on `copy()`. It must be safe to
+/// apply to data already stored through `CopyFn`: the result must stay equivalent
+/// to the stored value. Pointer payloads should detach. A transform such as
+/// `s + "!"` is not a valid `CopyFn`.
+///
 /// Default copy hook: returns `data` unchanged.
 struct IdentityCopy {
     template <class D>

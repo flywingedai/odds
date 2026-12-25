@@ -56,7 +56,7 @@ public:
                     key_hash};
     }
 
-    /// Deep copy. Payload is passed through `copy_function`.
+    /// Deep copy. Each stored payload is cloned through `copy_function`.
     Self copy() const {
         Self out = as_reference();
         out.entries_.reserve(entries_.size());

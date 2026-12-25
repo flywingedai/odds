@@ -56,6 +56,8 @@ odds::NoHook missing;                 // unset combine / convolve hook
 static_assert(!odds::hook_present_v<odds::NoHook>);
 ```
 
+`CopyFn` clones a stored payload on insert and on `copy()`. It must be safe to apply to data already stored through `CopyFn`. Use a clone such as a `shared_ptr` copy, not a transform such as `s + "!"`.
+
 Combine hooks take `(existing, incoming)` payloads. `ConvolveFn` takes `(Odds*, const Entry&, const Entry&)` and returns child entries. `ConvolveInPlaceFn` takes the same pair and writes into the receiver.
 
 `H` must be equality-comparable. If `H` has no `std::hash`, pass a `KeyHash` as the last template argument. See the backend pages for a custom hasher.

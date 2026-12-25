@@ -128,10 +128,12 @@ if (!overflow) {
 ## Copy, clear, reference
 
 ```cpp
-auto snapshot = dist.copy();          // deep copy through copy_function
+auto snapshot = dist.copy();          // clone stored payloads through copy_function
 auto empty = dist.as_reference();     // same hooks, no entries
 dist.clear();                         // drop entries, keep hooks
 ```
+
+`CopyFn` clones stored payloads. Applying it again to a stored value must leave that value equivalent.
 
 ## Remove and replace
 

@@ -19,6 +19,8 @@ Hash-index delete swaps the last live entry into the vacated slot so `entries` s
 
 `Hash`, `Copy`, `Combine`, `CombineInPlace`, `Convolve`, `ConvolveInPlace`, `Display`, and `KeyHash` are callable template parameters. Lambdas and function objects can inline. Missing combine or convolve hooks use `NoHook` and fail only when that path is used.
 
+`CopyFn` clones a stored payload. Insert stores `copy_function(incoming)`. `copy()` applies `copy_function` again to each stored payload so pointer payloads stay detached. The hook must be idempotent with respect to stored values: applying it to data already stored through `CopyFn` must leave that payload equivalent. A `shared_ptr` clone is valid; a transform such as `s + "!"` is not.
+
 `KeyHash` defaults to `std::hash<H>`. Custom key types supply their own hasher.
 
 ## Weight rules
