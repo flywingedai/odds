@@ -12,6 +12,7 @@
 - `convolve` and `convolve_in_place` clone both parent entries through `CopyFn` before each hook call (#28).
 - `first()` returns `std::optional<D>` so empty distributions yield `std::nullopt` and `D` need not be default-constructible (#25).
 - `translate` clones each source entry through `CopyFn` before the map call (#32).
+- Combine and combine-in-place collisions clone both payloads through `CopyFn` before the hook and store the result through `CopyFn` (#33).
 
 ## 0.1.0 — 2026-12-25
 

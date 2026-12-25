@@ -130,7 +130,11 @@ full.add_combine("heads", odds::BigInt{1});
 full.add_entry_combine(entry);
 full.add_combine_in_place("heads", odds::BigInt{1});
 full.add_entry_combine_in_place(entry);
+```
 
+Each combine hook call receives both payloads cloned through `CopyFn`. The hook result is stored through `CopyFn`.
+
+```cpp
 auto extra = odds::make_bigint<std::string, std::string>(hash);
 extra.add("edge", odds::BigInt{1});
 extra.add("center", odds::BigInt{1});
@@ -148,7 +152,7 @@ auto empty = dist.as_reference();
 dist.clear();
 ```
 
-`CopyFn` clones stored payloads. Implicit copy and copy-assignment use the same hook. Move transfers ownership. Applying `CopyFn` again to a stored value must leave that value equivalent.
+`CopyFn` clones stored payloads. Implicit copy and copy-assignment use the same hook. Combine hook calls clone both payloads through `CopyFn`. Move transfers ownership. Applying `CopyFn` again to a stored value must leave that value equivalent.
 
 ## Remove and replace
 

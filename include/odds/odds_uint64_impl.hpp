@@ -98,11 +98,15 @@ Status OddsUint64<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn,
 
     if (mode == AddMode::combine_in_place) {
         if constexpr (hook_present_v<CombineInPlaceFn>) {
-            existing.data = combine_in_place(existing.data, incoming);
+            D existing_clone = copy_function(existing.data);
+            D incoming_clone = copy_function(incoming);
+            existing.data = copy_function(combine_in_place(existing_clone, incoming_clone));
         }
     } else if (mode == AddMode::combine) {
         if constexpr (hook_present_v<CombineFn>) {
-            existing.data = combine_function(existing.data, incoming);
+            D existing_clone = copy_function(existing.data);
+            D incoming_clone = copy_function(incoming);
+            existing.data = copy_function(combine_function(existing_clone, incoming_clone));
         }
     }
 
