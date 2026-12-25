@@ -135,7 +135,7 @@ public:
         return add_hashed(entry.hash, entry.data, entry.weight, AddMode::combine_in_place);
     }
 
-    /// Scale this distribution so `other` can be injected at mass `weight`.
+    /// Scale this distribution by `other.total() / gcd(other.total(), weight)`, then inject `other` at mass `weight`. Existing weights may change.
     Status add_odds(const Self& other, std::uint64_t weight);
 
     /// Remove the entry for `key` and return its mass. Missing keys return 0.
@@ -150,11 +150,11 @@ public:
     /// Remove every key present in `subset`. Returns the mass removed from this object.
     MassResult remove_subset(const Self& subset);
 
-    /// Remove keys in `subset`, then inject `replacement` at the removed mass.
+    /// Remove keys in `subset`, then inject `replacement` at the removed mass. Surviving weights may change.
     /// Fails when the removed mass is 0.
     Status replace_subset_with_odds(const Self& subset, const Self& replacement);
 
-    /// Remove `key`, then inject `replacement` at the removed mass.
+    /// Remove `key`, then inject `replacement` at the removed mass. Surviving weights may change.
     /// Fails when the removed mass is 0.
     Status replace_hash_with_odds(const H& key, const Self& replacement);
 
