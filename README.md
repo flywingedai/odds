@@ -94,7 +94,7 @@ Construction takes a required `HashFn` (`D -> H`) and optional hooks:
 | `CombineFn` | Merge payloads on `*_combine` collision. Receives both payloads cloned through `CopyFn` |
 | `CombineInPlaceFn` | Merge payloads and return the stored `Data`. Receives both payloads cloned through `CopyFn` |
 | `ConvolveFn` | `(Odds*, const Entry&, const Entry&) -> vector<Entry>` |
-| `ConvolveInPlaceFn` | `(Odds*, const Entry&, const Entry&) -> void` or `Status` |
+| `ConvolveInPlaceFn` | `(Odds*, const Entry&, const Entry&) -> Status` |
 | `DisplayFn` | Payload to string for `to_string()` |
 | `KeyHash` | Bucket hash for `H`. Defaults to `std::hash<H>` |
 
@@ -121,7 +121,7 @@ Mutating methods return `Status`. Check `status.ok()` or `status.error`. `error_
 
 `convolve` left-folds operands through `convolve_function`. Integer backends accumulate child mass in `BigInt`, apply deferred `localSum` scaling, GCD-reduce, then narrow `uint64` results. A finished `uint64` weight that still does not fit is refused. `float64` convolution scales a pair when `localSum > 1 + 1e-12`. `long double` uses `1e-15`. Each hook call receives both parent entries cloned through `CopyFn`. Children are stored through `CopyFn`.
 
-`convolve_in_place` left-folds operands through `convolve_in_place_hook`. The implementation copies the distribution, clears the working copy before each pairwise step, and commits only on success. Each hook call receives both parent entries cloned through `CopyFn`. The hook writes children into the receiver, typically with `add`. Return that write's `Status` so a failed mutation fails the call and leaves the original distribution unchanged.
+`convolve_in_place` left-folds operands through `convolve_in_place_hook`. The implementation copies the distribution, clears the working copy before each pairwise step, and commits only on success. Each hook call receives both parent entries cloned through `CopyFn`. The hook writes children into the receiver, typically with `add`, and returns that write's `Status`. A failed mutation fails the call and leaves the original distribution unchanged.
 
 Both methods require at least one operand (`empty_operands` otherwise) and a present hook (`nil_convolve_function` or `nil_convolve_in_place`). The receiver and every operand must have non-empty support and positive total mass; otherwise the call returns `zero_total` and leaves the distribution unchanged. Those checks run after the empty-operand and missing-hook checks.
 

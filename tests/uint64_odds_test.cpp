@@ -40,7 +40,7 @@ void test_constructor_stores_hooks() {
     auto combine_in_place = [](const std::string& a, const std::string&) { return a; };
     using Entry = odds::EntryUint64<std::string, std::string>;
     auto convolve = [](auto*, const Entry&, const Entry&) { return std::vector<Entry>{}; };
-    auto convolve_in_place = [](auto*, const Entry&, const Entry&) {};
+    auto convolve_in_place = [](auto*, const Entry&, const Entry&) { return odds::Status{}; };
     auto display = [](const std::string& s) { return "[" + s + "]"; };
 
     odds::OddsUint64<std::string, std::string, decltype(hash), decltype(copy), decltype(combine),
@@ -54,7 +54,7 @@ void test_constructor_stores_hooks() {
     expect(o.combine_in_place("p", "q") == "p", "stored combine in place");
     const Entry dummy{"x", "x", 1};
     expect(o.convolve_function(&o, dummy, dummy).empty(), "stored convolve");
-    o.convolve_in_place_hook(&o, dummy, dummy);
+    expect(o.convolve_in_place_hook(&o, dummy, dummy).ok(), "stored convolve in place");
     expect(o.display_function("z") == "[z]", "stored display");
 }
 
