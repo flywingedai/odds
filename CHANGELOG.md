@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- CI installs the library and builds a `find_package(odds)` consumer (#26).
+
 ### Fixed
 
 - `odds/version.hpp` ships in the public include tree so `#include <odds/odds.hpp>` works with `-Iinclude` alone (#24).
