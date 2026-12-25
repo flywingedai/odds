@@ -35,6 +35,9 @@ void test_scale_reduce_merge() {
     expect(o.scale(3).ok(), "scale succeeds");
     expect(o.total() == 18 && o.find("a")->weight == 6 && o.find("b")->weight == 12,
            "scale multiplies weights and total");
+    expect(o.scale(1).ok(), "scale(1) succeeds");
+    expect(o.size() == 2 && o.total() == 18 && o.find("a")->weight == 6 && o.find("b")->weight == 12,
+           "scale(1) leaves entries unchanged");
     o.reduce();
     expect(o.total() == 3 && o.find("a")->weight == 1 && o.find("b")->weight == 2,
            "reduce divides by gcd");
@@ -45,6 +48,14 @@ void test_scale_reduce_merge() {
     expect(o.merge(other).ok(), "merge succeeds");
     expect(o.find("b")->weight == 7 && o.find("c")->weight == 1, "merge sums collisions");
     expect(o.total() == 9 && sum_weights(o) == 9, "merge total");
+}
+
+void test_scale_zero_clears() {
+    StringOdds o{identity_hash};
+    expect(o.add("a", 2).ok() && o.add("b", 3).ok(), "seed scale(0)");
+    expect(o.scale(0).ok(), "scale(0) succeeds");
+    expect(o.size() == 0 && o.total() == 0 && o.entries().empty(), "scale(0) clears entries");
+    expect(!o.sample().has_value(), "scale(0) sample is empty");
 }
 
 void test_remove_replace() {
@@ -196,6 +207,7 @@ void test_custom_key_hash() {
 int main() {
     test_make_and_zero_weight();
     test_scale_reduce_merge();
+    test_scale_zero_clears();
     test_remove_replace();
     test_convolve_reduce_before_narrow();
     test_convolve_in_place();

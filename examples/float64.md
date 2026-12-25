@@ -156,6 +156,7 @@ snapshot.replace_data_with_data("crit", "hit");
 dist.add("a", 0.2);
 dist.add("b", 0.8);
 dist.scale(2.0);
+dist.scale(1.0);          // entries unchanged
 dist.reduce();            // geometric mean of min and max positive weights becomes 1
 dist.reduce_parallel();
 dist.reduce_parallel(2);
@@ -166,6 +167,8 @@ dist.merge(other);
 full.merge_combine(full.copy());
 full.merge_combine_in_place(full.copy());
 ```
+
+`scale(0)` clears the distribution: no entries, `total() == 0`.
 
 `reduce` refuses Inf. `reduce_parallel` falls back to sequential `reduce` if a worker fails.
 

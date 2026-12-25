@@ -30,6 +30,18 @@ void test_add_and_reject() {
     expect(!o.add("b", std::numeric_limits<double>::quiet_NaN()).ok(), "nan rejected");
 }
 
+void test_scale_zero_and_one() {
+    StringOdds o{identity_hash};
+    expect(o.add("a", 2.0).ok() && o.add("b", 3.0).ok(), "seed float scale");
+    expect(o.scale(1.0).ok(), "float scale(1) succeeds");
+    expect(o.size() == 2 && o.total() == 5.0 && o.find("a")->weight == 2.0 &&
+               o.find("b")->weight == 3.0,
+           "float scale(1) leaves entries unchanged");
+    expect(o.scale(0.0).ok(), "float scale(0) succeeds");
+    expect(o.size() == 0 && o.total() == 0.0 && o.entries().empty(), "float scale(0) clears");
+    expect(!o.sample().has_value(), "float scale(0) sample is empty");
+}
+
 void test_normalize_and_add_odds() {
     StringOdds o{identity_hash};
     expect(o.add("a", 2.0).ok() && o.add("b", 2.0).ok(), "seed float odds");
@@ -129,6 +141,7 @@ void test_convolve_in_place() {
 
 int main() {
     test_add_and_reject();
+    test_scale_zero_and_one();
     test_normalize_and_add_odds();
     test_convolve_and_sample();
     test_convolve_in_place();

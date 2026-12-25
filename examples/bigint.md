@@ -176,6 +176,7 @@ snapshot.replace_data_with_data("crit", "hit");
 dist.add("a", odds::BigInt{2});
 dist.add("b", odds::BigInt{4});
 dist.scale(odds::BigInt{3});
+dist.scale(odds::BigInt{1});  // entries unchanged
 dist.reduce();
 dist.reduce_parallel();
 dist.reduce_parallel(2);
@@ -186,6 +187,8 @@ dist.merge(other);
 full.merge_combine(full.copy());
 full.merge_combine_in_place(full.copy());
 ```
+
+`scale(0)` clears the distribution: no entries, `total() == 0`.
 
 ## Convolution and extend
 

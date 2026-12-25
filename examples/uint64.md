@@ -166,6 +166,7 @@ Replace methods fail with `zero_weight` when the removed mass is 0. Missing `rem
 dist.add("a", 2);
 dist.add("b", 4);
 dist.scale(3);            // every weight and total() *= 3
+dist.scale(1);            // entries unchanged
 dist.reduce();            // divide by GCD of entry masses
 dist.reduce_parallel();   // workers == 0 uses hardware concurrency
 dist.reduce_parallel(2);
@@ -176,6 +177,8 @@ dist.merge(other);                 // collision keeps existing payload
 full.merge_combine(full.copy());
 full.merge_combine_in_place(full.copy());
 ```
+
+`scale(0)` clears the distribution: no entries, `total() == 0`.
 
 ## Convolution and extend
 

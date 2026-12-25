@@ -102,6 +102,10 @@ Mutating methods return `Status`. Check `status.ok()` or `status.error`. `error_
 
 `extend` maps each payload, rehashes, and merges collisions by summing weights. `extend_odds` replaces each entry with a child distribution and merges scaled children.
 
+## Scale
+
+`scale(factor)` multiplies every weight and `total()`. `scale(0)` clears the distribution: no entries, `total == 0`. `scale(1)` leaves entries unchanged.
+
 ## Iteration
 
 Use `entries()` for dense storage order, `find(key)` for lookup, `sorted_entries(cmp)` for ordered pointers, and `total()` / `size()` for aggregates. Do not assume `first()` is a statistical draw.
