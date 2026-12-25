@@ -580,7 +580,11 @@ Status OddsBigInt<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn,
             if (!status) {
                 return;
             }
-            const std::vector<Entry> left = current.entries_;
+            std::vector<Entry> left;
+            left.reserve(current.entries_.size());
+            for (const Entry& entry : current.entries_) {
+                left.push_back(copy_entry_bigint(entry, current.copy_function));
+            }
             current.clear();
             for (const Entry& a : left) {
                 for (const Entry& b : other.entries_) {
@@ -615,7 +619,7 @@ Status OddsBigInt<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn,
     Self next = as_reference();
     next.entries_.reserve(entries_.size());
     for (const Entry& entry : entries_) {
-        Entry mapped = entry;
+        Entry mapped = copy_entry_bigint(entry, copy_function);
         mapped.data = map(mapped);
         mapped.hash = hash_function(mapped.data);
         const Status added = next.add_hashed(mapped.hash, mapped.data, mapped.weight,
@@ -685,7 +689,11 @@ Status OddsBigInt<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn,
         return extend(map);
     }
 
-    std::vector<Entry> mapped = entries_;
+    std::vector<Entry> mapped;
+    mapped.reserve(entries_.size());
+    for (const Entry& entry : entries_) {
+        mapped.push_back(copy_entry_bigint(entry, copy_function));
+    }
     std::vector<std::thread> threads;
     const std::size_t n = mapped.size();
     for (unsigned w = 0; w < workers; ++w) {
@@ -898,11 +906,11 @@ OddsBigInt<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn,
     }
     for (const Entry& entry : entries_) {
         if (ticket < entry.weight) {
-            return entry;
+            return copy_entry_bigint(entry, copy_function);
         }
         ticket -= entry.weight;
     }
-    return entries_.back();
+    return copy_entry_bigint(entries_.back(), copy_function);
 }
 
 template <class D, HashKey H, class HashFn, class CopyFn, class CombineFn,
@@ -970,7 +978,7 @@ OddsBigInt<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn,
             best = &entry;
         }
     }
-    return *best;
+    return copy_entry_bigint(*best, copy_function);
 }
 
 template <class D, HashKey H, class HashFn, class CopyFn, class CombineFn,
@@ -989,7 +997,7 @@ OddsBigInt<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn,
             best = &entry;
         }
     }
-    return *best;
+    return copy_entry_bigint(*best, copy_function);
 }
 
 template <class D, HashKey H, class HashFn, class CopyFn, class CombineFn,

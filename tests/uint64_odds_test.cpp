@@ -103,6 +103,31 @@ void test_copy_detaches_pointer_payload() {
     expect(*original->data == "v", "mutating copy leaves original payload");
 }
 
+void test_implicit_copy_clones_pointer_payload() {
+    using Payload = std::shared_ptr<std::string>;
+    auto hash = [](const Payload& p) { return *p; };
+    auto copy = [](const Payload& p) { return std::make_shared<std::string>(*p); };
+    odds::OddsUint64<Payload, std::string, decltype(hash), decltype(copy)> o{hash, copy};
+    expect(o.add(std::make_shared<std::string>("v"), 1).ok(), "pointer add for implicit copy");
+    auto copied = o;
+    const auto* original = o.find("v");
+    const auto* cloned = copied.find("v");
+    expect(original != nullptr && cloned != nullptr && original->data && cloned->data,
+           "implicit copy keeps pointer payloads");
+    expect(original->data.get() != cloned->data.get(), "implicit copy detaches pointer payload");
+    *cloned->data = "changed";
+    expect(*original->data == "v", "mutating implicit copy leaves original payload");
+
+    auto assigned = o.as_reference();
+    assigned = o;
+    const auto* assigned_entry = assigned.find("v");
+    expect(assigned_entry != nullptr && assigned_entry->data &&
+               assigned_entry->data.get() != original->data.get(),
+           "copy assignment detaches pointer payload");
+    *assigned_entry->data = "assigned";
+    expect(*original->data == "v", "mutating assigned copy leaves original payload");
+}
+
 }  // namespace
 
 int main() {
@@ -113,5 +138,6 @@ int main() {
     test_copy_hook_runs_on_add();
     test_copy_clones_stored_payload();
     test_copy_detaches_pointer_payload();
+    test_implicit_copy_clones_pointer_payload();
     return finish_tests("uint64 odds tests");
 }

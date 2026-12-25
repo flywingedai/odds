@@ -19,7 +19,7 @@ Hash-index delete swaps the last live entry into the vacated slot so `entries` s
 
 `Hash`, `Copy`, `Combine`, `CombineInPlace`, `Convolve`, `ConvolveInPlace`, `Display`, and `KeyHash` are callable template parameters. Lambdas and function objects can inline. Missing combine or convolve hooks use `NoHook` and fail only when that path is used.
 
-`CopyFn` clones a stored payload. Insert stores `copy_function(incoming)`. `copy()` applies `copy_function` again to each stored payload so pointer payloads stay detached. The hook must be idempotent with respect to stored values: applying it to data already stored through `CopyFn` must leave that payload equivalent. A `shared_ptr` clone is valid; a transform such as `s + "!"` is not.
+`CopyFn` clones a stored payload. Insert stores `copy_function(incoming)`. Implicit copy, copy-assignment, `copy()`, and internal snapshots apply `copy_function` again to each stored payload so pointer payloads stay detached. Move transfers ownership. The hook must be idempotent with respect to stored values: applying it to data already stored through `CopyFn` must leave that payload equivalent. A `shared_ptr` clone is valid; a transform such as `s + "!"` is not.
 
 `KeyHash` defaults to `std::hash<H>`. Custom key types supply their own hasher.
 
@@ -42,7 +42,7 @@ Convolution left-folds operands through `convolve_function`. Child mass uses def
 
 Float convolution scales a pair when `localSum > 1 + 1e-12`. Long-double convolution uses `1e-15`.
 
-`convolve_in_place` left-folds the same way through `convolve_in_place_hook`. Each step snapshots the previous result as the left operand, clears the working copy, and lets the hook write children into that receiver. The original distribution is replaced only after every operand succeeds. A hook that returns a failed `Status` aborts the call.
+`convolve_in_place` left-folds the same way through `convolve_in_place_hook`. Each step snapshots the previous result as the left operand, cloning each stored payload through `CopyFn`, clears the working copy, and lets the hook write children into that receiver. The original distribution is replaced only after every operand succeeds. A hook that returns a failed `Status` aborts the call.
 
 ## Sampling
 

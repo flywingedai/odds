@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <random>
 #include <string>
 #include <vector>
@@ -202,6 +203,55 @@ void test_custom_key_hash() {
     expect(o.find(Key{7}) != nullptr && o.find(Key{7})->weight == 3, "custom hasher lookup");
 }
 
+void test_copyfn_snapshots_detach_pointer_payload() {
+    using Payload = std::shared_ptr<std::string>;
+    using Entry = odds::EntryUint64<Payload, std::string>;
+    auto hash = [](const Payload& p) { return *p; };
+    int clones = 0;
+    auto copy = [&clones](const Payload& p) {
+        ++clones;
+        return std::make_shared<std::string>(*p);
+    };
+    auto mutate_map = [](const Entry& entry) {
+        *entry.data += "!";
+        return entry.data;
+    };
+
+    odds::OddsUint64<Payload, std::string, decltype(hash), decltype(copy)> extended{hash, copy};
+    expect(extended.add(std::make_shared<std::string>("v"), 1).ok(), "seed extend clone");
+    const auto kept_extend = extended.find("v")->data;
+    expect(extended.extend(mutate_map).ok(), "extend with mutating mapper");
+    expect(*kept_extend == "v", "extend mapper write leaves stored payload");
+
+    odds::OddsUint64<Payload, std::string, decltype(hash), decltype(copy)> parallel{hash, copy};
+    expect(parallel.add(std::make_shared<std::string>("a"), 1).ok() &&
+               parallel.add(std::make_shared<std::string>("b"), 1).ok(),
+           "seed extend_parallel clone");
+    const auto kept_a = parallel.find("a")->data;
+    const auto kept_b = parallel.find("b")->data;
+    expect(parallel.extend_parallel(mutate_map, 2).ok(), "extend_parallel with mutating mapper");
+    expect(*kept_a == "a" && *kept_b == "b", "extend_parallel mapper write leaves stored payload");
+
+    auto hook = [](auto* self, const Entry& a, const Entry& b) {
+        *a.data = "left-mutated";
+        return self->add(b.data, 1);
+    };
+    odds::OddsUint64<Payload, std::string, decltype(hash), decltype(copy), odds::NoHook,
+                     odds::NoHook, odds::NoHook, decltype(hook)>
+        left{hash, copy, {}, {}, {}, hook};
+    odds::OddsUint64<Payload, std::string, decltype(hash), decltype(copy), odds::NoHook,
+                     odds::NoHook, odds::NoHook, decltype(hook)>
+        right{hash, copy, {}, {}, {}, hook};
+    expect(left.add(std::make_shared<std::string>("L"), 1).ok() &&
+               right.add(std::make_shared<std::string>("R"), 1).ok(),
+           "seed convolve_in_place clone");
+    const auto kept_left = left.find("L")->data;
+    clones = 0;
+    expect(left.convolve_in_place(right).ok(), "convolve_in_place with mutating hook");
+    expect(*kept_left == "L", "convolve_in_place snapshot write leaves original payload");
+    expect(clones >= 3, "convolve_in_place snapshot clones through CopyFn");
+}
+
 }  // namespace
 
 int main() {
@@ -214,5 +264,6 @@ int main() {
     test_extend_and_sample();
     test_update_hashes_and_conditions();
     test_custom_key_hash();
+    test_copyfn_snapshots_detach_pointer_payload();
     return finish_tests("uint64 ops tests");
 }

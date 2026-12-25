@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <limits>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -140,6 +141,65 @@ void test_convolve_in_place() {
            "failed mutation leaves original state");
 }
 
+void test_copyfn_clones_pointer_payload() {
+    using Payload = std::shared_ptr<std::string>;
+    using Entry = odds::EntryLongDouble<Payload, std::string>;
+    auto hash = [](const Payload& p) { return *p; };
+    int clones = 0;
+    auto copy = [&clones](const Payload& p) {
+        ++clones;
+        return std::make_shared<std::string>(*p);
+    };
+    auto mutate_map = [](const Entry& entry) {
+        *entry.data += "!";
+        return entry.data;
+    };
+
+    odds::OddsLongDouble<Payload, std::string, decltype(hash), decltype(copy)> o{hash, copy};
+    expect(o.add(std::make_shared<std::string>("v"), 1.0L).ok(), "long double pointer add");
+    auto copied = o;
+    expect(copied.find("v") != nullptr && o.find("v") != nullptr &&
+               copied.find("v")->data.get() != o.find("v")->data.get(),
+           "long double implicit copy detaches pointer payload");
+    *copied.find("v")->data = "changed";
+    expect(*o.find("v")->data == "v", "long double mutating implicit copy leaves original");
+
+    const auto kept_extend = o.find("v")->data;
+    expect(o.extend(mutate_map).ok(), "long double extend with mutating mapper");
+    expect(*kept_extend == "v", "long double extend mapper write leaves stored payload");
+
+    odds::OddsLongDouble<Payload, std::string, decltype(hash), decltype(copy)> parallel{hash, copy};
+    expect(parallel.add(std::make_shared<std::string>("a"), 1.0L).ok() &&
+               parallel.add(std::make_shared<std::string>("b"), 1.0L).ok(),
+           "seed long double extend_parallel clone");
+    const auto kept_a = parallel.find("a")->data;
+    const auto kept_b = parallel.find("b")->data;
+    expect(parallel.extend_parallel(mutate_map, 2).ok(),
+           "long double extend_parallel mutating mapper");
+    expect(*kept_a == "a" && *kept_b == "b",
+           "long double extend_parallel mapper write leaves stored payload");
+
+    auto hook = [](auto* self, const Entry& a, const Entry& b) {
+        *a.data = "left-mutated";
+        return self->add(b.data, 1.0L);
+    };
+    odds::OddsLongDouble<Payload, std::string, decltype(hash), decltype(copy), odds::NoHook,
+                         odds::NoHook, odds::NoHook, decltype(hook)>
+        left{hash, copy, {}, {}, {}, hook};
+    odds::OddsLongDouble<Payload, std::string, decltype(hash), decltype(copy), odds::NoHook,
+                         odds::NoHook, odds::NoHook, decltype(hook)>
+        right{hash, copy, {}, {}, {}, hook};
+    expect(left.add(std::make_shared<std::string>("L"), 1.0L).ok() &&
+               right.add(std::make_shared<std::string>("R"), 1.0L).ok(),
+           "seed long double convolve_in_place clone");
+    const auto kept_left = left.find("L")->data;
+    clones = 0;
+    expect(left.convolve_in_place(right).ok(), "long double convolve_in_place mutating hook");
+    expect(*kept_left == "L",
+           "long double convolve_in_place snapshot write leaves original payload");
+    expect(clones >= 3, "long double convolve_in_place snapshot clones through CopyFn");
+}
+
 }  // namespace
 
 int main() {
@@ -148,5 +208,6 @@ int main() {
     test_normalize_and_add_odds();
     test_convolve_and_sample();
     test_convolve_in_place();
+    test_copyfn_clones_pointer_payload();
     return finish_tests("long_double_odds_test");
 }
