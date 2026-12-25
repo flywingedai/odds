@@ -104,6 +104,16 @@ Both methods require at least one operand (`empty_operands` otherwise) and a pre
 
 `extend` maps each payload, rehashes, and merges collisions by summing weights. `extend_odds` replaces each entry with a child distribution and merges scaled children.
 
+## add_odds and replace
+
+`add_odds(other, weight)` injects `other` at mass `weight`. Integer and float backends use different mass models.
+
+`uint64` and bigint keep exact integer mass. Let `g = gcd(other.total(), weight)`. The receiver is scaled by `other.total() / g`, then each `other` entry is added scaled by `weight / g`. Existing weights can change. `{a:1}` plus `add_odds({x:2, y:2}, 2)` yields total `6` and `a` weight `2`.
+
+`float64` and `long double` add `other` scaled by `weight / other.total()` onto the existing mass. The receiver is not rescaled. The same call on floats yields total `3` and leaves `a` at `1`.
+
+`replace_*_with_odds` removes the selected mass, then calls `add_odds` with that mass. Integer replace can change surviving weights. Replacing `a` in `{a:1, b:1}` with a replacement of total mass `2` yields total `4` and `b` weight `2` on integers, and total `2` with `b` still `1` on floats.
+
 ## Scale
 
 `scale(factor)` multiplies every weight and `total()`. `scale(0)` clears the distribution: no entries, `total == 0`. `scale(1)` leaves entries unchanged.

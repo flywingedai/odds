@@ -137,6 +137,8 @@ extra.add("center", odds::BigInt{1});
 dist.add_odds(extra, odds::BigInt{2});
 ```
 
+`add_odds` uses the integer rescale model. Let `g = gcd(other.total(), weight)`. This distribution is scaled by `other.total() / g`, then each `other` entry is added scaled by `weight / g`. Existing weights can change. `{a:1}` plus `add_odds({x:2, y:2}, 2)` yields total `6` and `a` weight `2`.
+
 ## Copy, clear, reference
 
 ```cpp
@@ -172,6 +174,8 @@ snapshot.replace_hash_with_data("miss", "crit");
 snapshot.replace_entry_with_data(entry, "heads");
 snapshot.replace_data_with_data("crit", "hit");
 ```
+
+`replace_*_with_odds` removes the selected mass, then calls `add_odds` with that mass. Because integer `add_odds` rescales, surviving weights can change. Replacing `a` in `{a:1, b:1}` with a replacement of total mass `2` yields total `4` and `b` weight `2`.
 
 ## Scale, reduce, merge
 

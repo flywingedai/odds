@@ -69,6 +69,37 @@ void test_normalize_and_add_odds() {
     expect(std::abs(o.total() - 3.0L) < 1e-15L, "add_odds grows total by injected mass");
 }
 
+void test_add_odds_inject_and_replace() {
+    StringOdds o{identity_hash};
+    expect(o.add("a", 1.0L).ok(), "seed long double add_odds receiver");
+    StringOdds extra{identity_hash};
+    expect(extra.add("x", 2.0L).ok() && extra.add("y", 2.0L).ok(),
+           "seed long double add_odds other");
+    expect(o.add_odds(extra, 2.0L).ok(), "long double add_odds succeeds");
+    expect(std::abs(o.total() - 3.0L) < 1e-15L, "long double add_odds total is 3");
+    expect(o.find("a") != nullptr && std::abs(o.find("a")->weight - 1.0L) < 1e-15L,
+           "long double add_odds leaves a at 1");
+    expect(o.find("x") != nullptr && std::abs(o.find("x")->weight - 1.0L) < 1e-15L &&
+               o.find("y") != nullptr && std::abs(o.find("y")->weight - 1.0L) < 1e-15L,
+           "long double add_odds injects other scaled by weight / total");
+    expect(std::abs(sum_weights(o) - o.total()) < 1e-15L,
+           "long double add_odds keeps total invariant");
+
+    StringOdds replaced{identity_hash};
+    expect(replaced.add("a", 1.0L).ok() && replaced.add("b", 1.0L).ok(),
+           "seed long double replace");
+    StringOdds replacement{identity_hash};
+    expect(replacement.add("x", 1.0L).ok() && replacement.add("y", 1.0L).ok(),
+           "seed long double replacement");
+    expect(replaced.replace_hash_with_odds("a", replacement).ok(),
+           "long double replace succeeds");
+    expect(std::abs(replaced.total() - 2.0L) < 1e-15L, "long double replace total is 2");
+    expect(replaced.find("b") != nullptr && std::abs(replaced.find("b")->weight - 1.0L) < 1e-15L,
+           "long double replace leaves surviving b at 1");
+    expect(!replaced.exists_hash("a") && replaced.exists_hash("x") && replaced.exists_hash("y"),
+           "long double replace swaps a for the replacement keys");
+}
+
 void test_convolve_and_sample() {
     auto convolve = [](auto*, const StringOdds::Entry& a, const StringOdds::Entry& b) {
         return std::vector<StringOdds::Entry>{odds::make_entry_long_double<std::string, std::string>(
@@ -303,6 +334,7 @@ int main() {
     test_add_and_reject();
     test_scale_zero_and_one();
     test_normalize_and_add_odds();
+    test_add_odds_inject_and_replace();
     test_convolve_and_sample();
     test_convolve_in_place();
     test_empty_convolution();
