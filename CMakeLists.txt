@@ -11,17 +11,27 @@ include(CMakePackageConfigHelpers)
 
 find_package(Threads REQUIRED)
 
-configure_file(
-    ${CMAKE_CURRENT_SOURCE_DIR}/cmake/version.hpp.in
-    ${CMAKE_CURRENT_BINARY_DIR}/include/odds/version.hpp
-    @ONLY
+# Keep the checked-in public header aligned with project(VERSION).
+set(_odds_version_header "${CMAKE_CURRENT_SOURCE_DIR}/include/odds/version.hpp")
+file(READ "${_odds_version_header}" _odds_version_hpp)
+foreach(_odds_define IN ITEMS
+    "#define ODDS_VERSION_MAJOR ${PROJECT_VERSION_MAJOR}"
+    "#define ODDS_VERSION_MINOR ${PROJECT_VERSION_MINOR}"
+    "#define ODDS_VERSION_PATCH ${PROJECT_VERSION_PATCH}"
+    "#define ODDS_VERSION \"${PROJECT_VERSION}\""
 )
+    string(FIND "${_odds_version_hpp}" "${_odds_define}" _odds_define_pos)
+    if(_odds_define_pos EQUAL -1)
+        message(FATAL_ERROR
+            "${_odds_version_header} is missing '${_odds_define}'. "
+            "Keep it in sync with project(odds VERSION ${PROJECT_VERSION}).")
+    endif()
+endforeach()
 
 add_library(odds INTERFACE)
 add_library(odds::odds ALIAS odds)
 target_include_directories(odds INTERFACE
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 target_compile_features(odds INTERFACE cxx_std_20)
@@ -224,9 +234,6 @@ install(TARGETS odds
 install(DIRECTORY include/odds
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
     FILES_MATCHING PATTERN "*.hpp"
-)
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/include/odds/version.hpp
-    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/odds
 )
 install(EXPORT oddsTargets
     FILE oddsTargets.cmake
