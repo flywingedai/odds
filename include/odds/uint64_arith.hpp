@@ -1,5 +1,7 @@
 #pragma once
 
+#include "odds/uint128.hpp"
+
 #include <cstdint>
 #include <limits>
 #include <numeric>
@@ -25,13 +27,13 @@ inline bool try_sub_uint64(std::uint64_t a, std::uint64_t b, std::uint64_t& out)
 }
 
 /// Widen `a * b` to 128 bits.
-inline unsigned __int128 mul_uint64_wide(std::uint64_t a, std::uint64_t b) {
-    return static_cast<unsigned __int128>(a) * static_cast<unsigned __int128>(b);
+inline UInt128 mul_uint64_wide(std::uint64_t a, std::uint64_t b) {
+    return static_cast<UInt128>(a) * static_cast<UInt128>(b);
 }
 
 /// Multiply `a * b` into `out`. Returns false on `uint64` overflow.
 inline bool try_mul_uint64(std::uint64_t a, std::uint64_t b, std::uint64_t& out) {
-    const unsigned __int128 product = mul_uint64_wide(a, b);
+    const UInt128 product = mul_uint64_wide(a, b);
     if (product > std::numeric_limits<std::uint64_t>::max()) {
         return false;
     }

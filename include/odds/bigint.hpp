@@ -1,5 +1,7 @@
 #pragma once
 
+#include "odds/uint128.hpp"
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -47,10 +49,10 @@ public:
         if (factor == 1) {
             return *this;
         }
-        unsigned __int128 carry = 0;
+        UInt128 carry = 0;
         for (std::uint64_t& limb : limbs) {
-            const unsigned __int128 product =
-                static_cast<unsigned __int128>(limb) * factor + carry;
+            const UInt128 product =
+                static_cast<UInt128>(limb) * factor + carry;
             limb = static_cast<std::uint64_t>(product);
             carry = product >> 64;
         }
@@ -65,10 +67,10 @@ public:
         if (limbs.size() < n) {
             limbs.resize(n, 0);
         }
-        unsigned __int128 carry = 0;
+        UInt128 carry = 0;
         for (std::size_t i = 0; i < limbs.size(); ++i) {
-            const unsigned __int128 sum =
-                static_cast<unsigned __int128>(limbs[i]) + carry +
+            const UInt128 sum =
+                static_cast<UInt128>(limbs[i]) + carry +
                 (i < n ? other.limbs[i] : 0);
             limbs[i] = static_cast<std::uint64_t>(sum);
             carry = sum >> 64;
@@ -81,16 +83,16 @@ public:
 
     /// Subtract `other`. `*this` must be greater than or equal to `other`.
     BigInt& operator-=(const BigInt& other) {
-        unsigned __int128 borrow = 0;
+        UInt128 borrow = 0;
         for (std::size_t i = 0; i < limbs.size(); ++i) {
-            const unsigned __int128 right =
+            const UInt128 right =
                 (i < other.limbs.size() ? other.limbs[i] : 0) + borrow;
             if (limbs[i] >= right) {
                 limbs[i] -= static_cast<std::uint64_t>(right);
                 borrow = 0;
             } else {
                 limbs[i] = static_cast<std::uint64_t>(
-                    (static_cast<unsigned __int128>(1) << 64) + limbs[i] - right);
+                    (static_cast<UInt128>(1) << 64) + limbs[i] - right);
                 borrow = 1;
             }
         }
@@ -154,11 +156,11 @@ inline BigInt multiply(const BigInt& a, const BigInt& b) {
     BigInt out;
     out.limbs.assign(a.limbs.size() + b.limbs.size(), 0);
     for (std::size_t i = 0; i < a.limbs.size(); ++i) {
-        unsigned __int128 carry = 0;
+        UInt128 carry = 0;
         for (std::size_t j = 0; j < b.limbs.size(); ++j) {
-            const unsigned __int128 cur =
-                static_cast<unsigned __int128>(out.limbs[i + j]) +
-                static_cast<unsigned __int128>(a.limbs[i]) * b.limbs[j] + carry;
+            const UInt128 cur =
+                static_cast<UInt128>(out.limbs[i + j]) +
+                static_cast<UInt128>(a.limbs[i]) * b.limbs[j] + carry;
             out.limbs[i + j] = static_cast<std::uint64_t>(cur);
             carry = cur >> 64;
         }
@@ -167,8 +169,8 @@ inline BigInt multiply(const BigInt& a, const BigInt& b) {
             if (k == out.limbs.size()) {
                 out.limbs.push_back(0);
             }
-            const unsigned __int128 cur =
-                static_cast<unsigned __int128>(out.limbs[k]) + carry;
+            const UInt128 cur =
+                static_cast<UInt128>(out.limbs[k]) + carry;
             out.limbs[k] = static_cast<std::uint64_t>(cur);
             carry = cur >> 64;
             ++k;

@@ -41,15 +41,15 @@ public:
                         ConvolveFn convolve = {},
                         ConvolveInPlaceFn convolve_in_place = {},
                         DisplayFn display = {}, KeyHash key_hash = {})
-        : index_(key_hash),
-          hash_function(std::move(hash)),
+        : hash_function(std::move(hash)),
           copy_function(std::move(copy)),
           combine_function(std::move(combine)),
           combine_in_place(std::move(combine_in_place)),
           convolve_function(std::move(convolve)),
           convolve_in_place_hook(std::move(convolve_in_place)),
           display_function(std::move(display)),
-          key_hash(std::move(key_hash)) {}
+          key_hash(std::move(key_hash)),
+          index_(this->key_hash) {}
 
     /// Copy constructor. Each stored payload is cloned through `copy_function`.
     OddsLongDouble(const OddsLongDouble& other)
