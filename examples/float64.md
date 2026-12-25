@@ -248,7 +248,7 @@ std::mt19937_64 rng{1};
 auto drawn = labels.sample(rng);
 auto any = labels.sample();
 
-labels.first();
+labels.first();                   // optional first payload, or nullopt if empty
 labels.to_string();
 labels.exists_hash("a");
 labels.exists_data("a");

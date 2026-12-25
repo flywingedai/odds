@@ -46,7 +46,7 @@ void test_empty_sample_and_query() {
     expect(empty.weight_as_percent(odds::BigInt{1}) == 0.0, "percent of empty is 0");
     expect(empty.to_string() == "OddsBigInt{total:0 entries:[]}", "empty to_string");
     expect(empty.hash_weights().empty(), "empty hash_weights");
-    expect(!empty.exists_hash("a") && empty.first() == "", "empty exists and first");
+    expect(!empty.exists_hash("a") && !empty.first().has_value(), "empty exists and first");
     expect(empty.condition_all_true([](const StringEntry&) { return false; }), "empty all_true");
     expect(empty.condition_all_false([](const StringEntry&) { return true; }), "empty all_false");
 }
@@ -79,6 +79,20 @@ void test_introspection() {
     std::mt19937_64 rng{1};
     const auto drawn = o.sample(rng);
     expect(drawn.has_value() && (drawn->data == "lo" || drawn->data == "hi"), "seeded sample");
+}
+
+void test_first_without_default_ctor() {
+    struct Payload {
+        int value;
+        explicit Payload(int v) : value(v) {}
+    };
+    auto hash = [](const Payload& p) { return p.value; };
+    using PayloadOdds = odds::OddsBigInt<Payload, int, decltype(hash)>;
+    PayloadOdds o{hash};
+    expect(!o.first().has_value(), "empty first without default ctor");
+    expect(o.add(Payload{7}, odds::BigInt{1}).ok(), "seed first without default ctor");
+    const auto got = o.first();
+    expect(got.has_value() && got->value == 7, "first without default ctor");
 }
 
 void test_conditions_split_translate() {
@@ -122,6 +136,7 @@ int main() {
     test_construct_copy_clear_move();
     test_empty_sample_and_query();
     test_introspection();
+    test_first_without_default_ctor();
     test_conditions_split_translate();
     return finish_tests("bigint query tests");
 }
