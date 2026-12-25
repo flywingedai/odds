@@ -37,7 +37,7 @@ auto convolve = [](auto*, const odds::EntryFloat64<std::string, std::string>& a,
 auto convolve_in_place = [](auto* self,
                             const odds::EntryFloat64<std::string, std::string>& a,
                             const odds::EntryFloat64<std::string, std::string>& b) {
-    self->add(a.data + "+" + b.data, 1.0);
+    return self->add(a.data + "+" + b.data, 1.0);
 };
 auto display = [](const std::string& s) { return s; };
 
@@ -188,6 +188,8 @@ FullOdds inplace{hash, {}, combine, combine_in_place, convolve, convolve_in_plac
 inplace.add("clear", 1.0);
 inplace.convolve_in_place(inplace.copy());
 ```
+
+`convolve_in_place` copies the current distribution, clears that working copy before each pairwise step, then calls the in-place hook once per pair. The hook writes children into the receiver, typically with `add`. Return that write's `Status` so a failed mutation fails the call.
 
 A pair scales when the child weight sum is greater than `1 + 1e-12`.
 

@@ -187,6 +187,9 @@ public:
     Status convolve(const Others&... others);
 
     /// Pairwise in-place convolution through `convolve_in_place_hook`.
+    /// Works on a copy, clears the working receiver before each pairwise step,
+    /// and commits only on success. The hook writes children into the receiver.
+    /// A hook that returns `Status` fails the call when that status is not ok.
     template <class... Others>
     Status convolve_in_place(const Others&... others);
 

@@ -42,7 +42,7 @@ struct DefaultDisplay {
 /// Combine hooks take `(existing, incoming)` payloads.
 /// `ConvolveFn` takes `(Odds*, const Entry&, const Entry&)` and returns child entries.
 /// `ConvolveInPlaceFn` takes `(Odds*, const Entry&, const Entry&)` and writes children
-/// into the receiver.
+/// into the receiver. It may return `void` or `Status`.
 struct NoHook {
     static constexpr bool present = false;
 };

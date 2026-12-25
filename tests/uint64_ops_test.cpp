@@ -91,6 +91,62 @@ void test_convolve_reduce_before_narrow() {
     expect(left.total() == 2 && reduced_sum == 2, "reduced convolution mass");
 }
 
+void test_convolve_in_place() {
+    using Entry = odds::EntryUint64<std::string, std::string>;
+    auto hook = [](auto* self, const Entry& a, const Entry& b) {
+        return self->add(a.data + b.data, 1);
+    };
+    using HookOdds =
+        odds::OddsUint64<std::string, std::string, decltype(identity_hash), odds::IdentityCopy,
+                         odds::NoHook, odds::NoHook, odds::NoHook, decltype(hook)>;
+
+    HookOdds left{identity_hash, {}, {}, {}, {}, hook};
+    HookOdds right{identity_hash, {}, {}, {}, {}, hook};
+    expect(left.add("H", 1).ok() && right.add("H", 1).ok(), "seed in-place convolution");
+    expect(left.convolve_in_place(right).ok(), "in-place convolution succeeds");
+    expect(left.size() == 1 && left.find("HH") != nullptr && left.find("H") == nullptr,
+           "original keys are gone after in-place convolution");
+
+    HookOdds fold{identity_hash, {}, {}, {}, {}, hook};
+    HookOdds first{identity_hash, {}, {}, {}, {}, hook};
+    HookOdds second{identity_hash, {}, {}, {}, {}, hook};
+    expect(fold.add("A", 1).ok() && first.add("B", 1).ok() && second.add("C", 1).ok(),
+           "seed left fold");
+    expect(fold.convolve_in_place(first, second).ok(), "left fold of two operands");
+    expect(fold.size() == 1 && fold.find("ABC") != nullptr && fold.find("AB") == nullptr,
+           "left fold uses the previous convolution result");
+
+    StringOdds missing{identity_hash};
+    expect(missing.add("H", 1).ok(), "seed missing hook");
+    const auto missing_status = missing.convolve_in_place(missing.copy());
+    expect(!missing_status.ok() && missing_status.error == odds::Error::nil_convolve_in_place,
+           "missing hook returns nil_convolve_in_place");
+    expect(missing.size() == 1 && missing.find("H") != nullptr, "missing hook leaves state");
+
+    const auto empty_status = left.convolve_in_place();
+    expect(!empty_status.ok() && empty_status.error == odds::Error::empty_operands,
+           "empty operands returns empty_operands");
+
+    auto fail_hook = [](auto* self, const Entry&, const Entry&) -> odds::Status {
+        const odds::Status first = self->add("bad", ~std::uint64_t{0});
+        if (!first) {
+            return first;
+        }
+        return self->add("bad", 1);
+    };
+    odds::OddsUint64<std::string, std::string, decltype(identity_hash), odds::IdentityCopy,
+                     odds::NoHook, odds::NoHook, odds::NoHook, decltype(fail_hook)>
+        failing{identity_hash, {}, {}, {}, {}, fail_hook};
+    expect(failing.add("H", 1).ok(), "seed failed mutation");
+    auto operand = failing.as_reference();
+    expect(operand.add("H", 1).ok(), "seed failed mutation operand");
+    const auto fail_status = failing.convolve_in_place(operand);
+    expect(!fail_status.ok() && fail_status.error == odds::Error::uint64_overflow,
+           "failed hook write fails the call");
+    expect(failing.size() == 1 && failing.find("H") != nullptr && failing.total() == 1,
+           "failed mutation leaves original state");
+}
+
 void test_extend_and_sample() {
     StringOdds o{identity_hash};
     expect(o.add("ab", 2).ok() && o.add("cd", 2).ok(), "seed extend");
@@ -142,6 +198,7 @@ int main() {
     test_scale_reduce_merge();
     test_remove_replace();
     test_convolve_reduce_before_narrow();
+    test_convolve_in_place();
     test_extend_and_sample();
     test_update_hashes_and_conditions();
     test_custom_key_hash();

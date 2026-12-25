@@ -4,6 +4,7 @@
 #include <cmath>
 #include <limits>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -74,11 +75,62 @@ void test_convolve_and_sample() {
     expect(drawn.has_value(), "float sample returns an entry");
 }
 
+void test_convolve_in_place() {
+    using Entry = StringOdds::Entry;
+    auto hook = [](auto* self, const Entry& a, const Entry& b) {
+        return self->add(a.data + b.data, 1.0);
+    };
+    using HookOdds =
+        odds::OddsFloat64<std::string, std::string, decltype(identity_hash), odds::IdentityCopy,
+                          odds::NoHook, odds::NoHook, odds::NoHook, decltype(hook)>;
+
+    HookOdds left{identity_hash, {}, {}, {}, {}, hook};
+    HookOdds right{identity_hash, {}, {}, {}, {}, hook};
+    expect(left.add("H", 1.0).ok() && right.add("H", 1.0).ok(), "seed in-place convolution");
+    expect(left.convolve_in_place(right).ok(), "in-place convolution succeeds");
+    expect(left.size() == 1 && left.find("HH") != nullptr && left.find("H") == nullptr,
+           "original keys are gone after in-place convolution");
+
+    HookOdds fold{identity_hash, {}, {}, {}, {}, hook};
+    HookOdds first{identity_hash, {}, {}, {}, {}, hook};
+    HookOdds second{identity_hash, {}, {}, {}, {}, hook};
+    expect(fold.add("A", 1.0).ok() && first.add("B", 1.0).ok() && second.add("C", 1.0).ok(),
+           "seed left fold");
+    expect(fold.convolve_in_place(first, second).ok(), "left fold of two operands");
+    expect(fold.size() == 1 && fold.find("ABC") != nullptr && fold.find("AB") == nullptr,
+           "left fold uses the previous convolution result");
+
+    StringOdds missing{identity_hash};
+    expect(missing.add("H", 1.0).ok(), "seed missing hook");
+    const auto missing_status = missing.convolve_in_place(missing.copy());
+    expect(!missing_status.ok() && missing_status.error == odds::Error::nil_convolve_in_place,
+           "missing hook returns nil_convolve_in_place");
+    expect(missing.size() == 1 && missing.find("H") != nullptr, "missing hook leaves state");
+
+    const auto empty_status = left.convolve_in_place();
+    expect(!empty_status.ok() && empty_status.error == odds::Error::empty_operands,
+           "empty operands returns empty_operands");
+
+    auto fail_hook = [](auto* self, const Entry&, const Entry&) { return self->add("bad", -1.0); };
+    odds::OddsFloat64<std::string, std::string, decltype(identity_hash), odds::IdentityCopy,
+                      odds::NoHook, odds::NoHook, odds::NoHook, decltype(fail_hook)>
+        failing{identity_hash, {}, {}, {}, {}, fail_hook};
+    expect(failing.add("H", 1.0).ok(), "seed failed mutation");
+    auto operand = failing.as_reference();
+    expect(operand.add("H", 1.0).ok(), "seed failed mutation operand");
+    const auto fail_status = failing.convolve_in_place(operand);
+    expect(!fail_status.ok() && fail_status.error == odds::Error::negative_weight,
+           "failed hook write fails the call");
+    expect(failing.size() == 1 && failing.find("H") != nullptr && failing.total() == 1.0,
+           "failed mutation leaves original state");
+}
+
 }  // namespace
 
 int main() {
     test_add_and_reject();
     test_normalize_and_add_odds();
     test_convolve_and_sample();
+    test_convolve_in_place();
     return finish_tests("float64_odds_test");
 }

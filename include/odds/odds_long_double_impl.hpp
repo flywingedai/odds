@@ -3,6 +3,7 @@
 #include "odds/odds_long_double.hpp"
 
 #include <cmath>
+#include <type_traits>
 
 namespace odds {
 
@@ -682,15 +683,32 @@ Status OddsLongDouble<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, Convolv
         return Status{Error::nil_convolve_in_place};
     } else {
         Self current = copy();
+        Status status{};
         auto convolve_one = [&](const Self& other) {
+            if (!status) {
+                return;
+            }
             const std::vector<Entry> left = current.entries_;
+            current.clear();
             for (const Entry& a : left) {
                 for (const Entry& b : other.entries_) {
-                    current.convolve_in_place_hook(&current, a, b);
+                    if (!status) {
+                        return;
+                    }
+                    using Result = std::invoke_result_t<ConvolveInPlaceFn&, Self*, const Entry&,
+                                                        const Entry&>;
+                    if constexpr (std::is_void_v<Result>) {
+                        current.convolve_in_place_hook(&current, a, b);
+                    } else {
+                        status = current.convolve_in_place_hook(&current, a, b);
+                    }
                 }
             }
         };
         (convolve_one(others), ...);
+        if (!status) {
+            return status;
+        }
         *this = std::move(current);
         return Status{};
     }

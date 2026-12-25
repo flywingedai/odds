@@ -73,7 +73,7 @@ Construction takes a required `HashFn` (`D -> H`) and optional hooks:
 | `CombineFn` | Merge payloads on `*_combine` collision |
 | `CombineInPlaceFn` | Merge payloads and return the stored `Data` |
 | `ConvolveFn` | `(Odds*, const Entry&, const Entry&) -> vector<Entry>` |
-| `ConvolveInPlaceFn` | `(Odds*, const Entry&, const Entry&) -> void` |
+| `ConvolveInPlaceFn` | `(Odds*, const Entry&, const Entry&) -> void` or `Status` |
 | `DisplayFn` | Payload to string for `to_string()` |
 | `KeyHash` | Bucket hash for `H`. Defaults to `std::hash<H>` |
 
@@ -97,6 +97,8 @@ Mutating methods return `Status`. Check `status.ok()` or `status.error`. `error_
 ## Convolution and extend
 
 `convolve` left-folds operands through `convolve_function`. Integer backends accumulate child mass in `BigInt`, apply deferred `localSum` scaling, GCD-reduce, then narrow `uint64` results. A finished `uint64` weight that still does not fit is refused.
+
+`convolve_in_place` left-folds operands through `convolve_in_place_hook`. The implementation copies the distribution, clears the working copy before each pairwise step, and commits only on success. The hook writes children into the receiver, typically with `add`. Return that write's `Status` so a failed mutation fails the call and leaves the original distribution unchanged.
 
 `extend` maps each payload, rehashes, and merges collisions by summing weights. `extend_odds` replaces each entry with a child distribution and merges scaled children.
 
