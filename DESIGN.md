@@ -31,6 +31,12 @@ Hash-index delete swaps the last live entry into the vacated slot so `entries` s
 - `uint64` convolution and `extend_odds` use `BigInt` intermediates, then narrow. A finished weight that does not fit in `uint64` is refused.
 - `scale(0)` clears the distribution on every backend: no entries, `total == 0`. `scale(1)` leaves entries unchanged.
 
+## add_odds
+
+- `uint64` and bigint use the rescale model. Let `g = gcd(other.total, weight)`. Scale the receiver by `other.total / g`, then add each `other` entry scaled by `weight / g`. Existing weights can change.
+- `float64` and `long double` use the inject model. Add `other` scaled by `weight / other.total`. Do not rescale the receiver.
+- `replace_*_with_odds` is remove plus `add_odds` at the removed mass. Integer replace can change surviving weights. Float replace leaves them unchanged.
+
 ## Reduce
 
 - `uint64` and bigint: divide every weight and `total` by the GCD of entry masses.

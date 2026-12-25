@@ -112,6 +112,8 @@ extra.add("center", 0.75L);
 dist.add_odds(extra, 1.0L);
 ```
 
+`add_odds` uses the float inject model. `other` is scaled by `weight / other.total()` and added onto the existing mass. This distribution is not rescaled. `{a:1}` plus `add_odds({x:2, y:2}, 2)` yields total `3` and leaves `a` at `1`.
+
 ```cpp
 dist.add("bad", std::numeric_limits<long double>::quiet_NaN());
 dist.add("bad", std::numeric_limits<long double>::infinity());
@@ -153,6 +155,8 @@ snapshot.replace_hash_with_data("miss", "crit");
 snapshot.replace_entry_with_data(entry, "heads");
 snapshot.replace_data_with_data("crit", "hit");
 ```
+
+`replace_*_with_odds` removes the selected mass, then injects `replacement` at that mass. Surviving weights stay unchanged. Replacing `a` in `{a:1, b:1}` yields total `2` and leaves `b` at `1`.
 
 ## Scale, reduce, merge
 

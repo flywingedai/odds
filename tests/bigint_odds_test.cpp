@@ -61,6 +61,35 @@ void test_large_weight_and_add_odds() {
     expect(o.exists_hash("x") && o.exists_hash("y"), "injected keys present");
 }
 
+void test_add_odds_rescale_and_replace() {
+    StringOdds o{identity_hash};
+    expect(o.add("a", odds::BigInt{1}).ok(), "seed bigint add_odds receiver");
+    StringOdds extra{identity_hash};
+    expect(extra.add("x", odds::BigInt{2}).ok() && extra.add("y", odds::BigInt{2}).ok(),
+           "seed bigint add_odds other");
+    expect(o.add_odds(extra, odds::BigInt{2}).ok(), "bigint add_odds rescale succeeds");
+    expect(o.total() == odds::BigInt{6}, "bigint add_odds total is 6");
+    expect(o.find("a") != nullptr && o.find("a")->weight == odds::BigInt{2},
+           "bigint add_odds rescales a to 2");
+    expect(o.find("x") != nullptr && o.find("x")->weight == odds::BigInt{2} &&
+               o.find("y") != nullptr && o.find("y")->weight == odds::BigInt{2},
+           "bigint add_odds injects scaled other");
+    expect(sum_weights(o) == o.total(), "bigint add_odds keeps total invariant");
+
+    StringOdds replaced{identity_hash};
+    expect(replaced.add("a", odds::BigInt{1}).ok() && replaced.add("b", odds::BigInt{1}).ok(),
+           "seed bigint replace");
+    StringOdds replacement{identity_hash};
+    expect(replacement.add("x", odds::BigInt{1}).ok() && replacement.add("y", odds::BigInt{1}).ok(),
+           "seed bigint replacement");
+    expect(replaced.replace_hash_with_odds("a", replacement).ok(), "bigint replace succeeds");
+    expect(replaced.total() == odds::BigInt{4}, "bigint replace total is 4");
+    expect(replaced.find("b") != nullptr && replaced.find("b")->weight == odds::BigInt{2},
+           "bigint replace rescales surviving b to 2");
+    expect(!replaced.exists_hash("a") && replaced.exists_hash("x") && replaced.exists_hash("y"),
+           "bigint replace swaps a for the replacement keys");
+}
+
 void test_convolve_and_sample() {
     auto convolve = [](auto*, const StringOdds::Entry& a, const StringOdds::Entry& b) {
         return std::vector<StringOdds::Entry>{odds::make_entry_bigint<std::string, std::string>(
@@ -300,6 +329,7 @@ int main() {
     test_add_and_reduce();
     test_scale_zero_and_one();
     test_large_weight_and_add_odds();
+    test_add_odds_rescale_and_replace();
     test_convolve_and_sample();
     test_convolve_in_place();
     test_empty_convolution();
