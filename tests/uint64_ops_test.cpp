@@ -203,6 +203,44 @@ void test_custom_key_hash() {
     expect(o.find(Key{7}) != nullptr && o.find(Key{7})->weight == 3, "custom hasher lookup");
 }
 
+void test_non_default_constructible_key() {
+    struct Key {
+        int v;
+        explicit Key(int x) : v(x) {}
+        bool operator==(const Key& other) const { return v == other.v; }
+    };
+    struct KeyHash {
+        std::size_t operator()(const Key& key) const { return static_cast<std::size_t>(key.v); }
+    };
+    auto hash = [](int data) { return Key{data}; };
+    odds::OddsUint64<int, Key, decltype(hash), odds::IdentityCopy, odds::NoHook, odds::NoHook,
+                     odds::NoHook, odds::NoHook, odds::DefaultDisplay, KeyHash>
+        o{hash, {}, {}, {}, {}, {}, {}, KeyHash{}};
+
+    for (int i = 0; i < 20; ++i) {
+        expect(o.add(i, static_cast<std::uint64_t>(i + 1)).ok(), "non-default key insert");
+    }
+    expect(o.size() == 20, "non-default key grow keeps size");
+    for (int i = 0; i < 20; ++i) {
+        const auto* entry = o.find(Key{i});
+        expect(entry != nullptr && entry->weight == static_cast<std::uint64_t>(i + 1),
+               "non-default key lookup after grow");
+    }
+
+    expect(o.remove_hash(Key{3}).status.ok() && o.find(Key{3}) == nullptr, "non-default key erase");
+    expect(o.remove_hash(Key{11}).status.ok() && o.find(Key{11}) == nullptr,
+           "non-default key erase after grow");
+    expect(o.size() == 18, "non-default key size after erase");
+    for (int i = 0; i < 20; ++i) {
+        if (i == 3 || i == 11) {
+            continue;
+        }
+        const auto* entry = o.find(Key{i});
+        expect(entry != nullptr && entry->weight == static_cast<std::uint64_t>(i + 1),
+               "non-default key remaining lookup");
+    }
+}
+
 void test_copyfn_snapshots_detach_pointer_payload() {
     using Payload = std::shared_ptr<std::string>;
     using Entry = odds::EntryUint64<Payload, std::string>;
@@ -361,6 +399,7 @@ int main() {
     test_extend_and_sample();
     test_update_hashes_and_conditions();
     test_custom_key_hash();
+    test_non_default_constructible_key();
     test_copyfn_snapshots_detach_pointer_payload();
     return finish_tests("uint64 ops tests");
 }

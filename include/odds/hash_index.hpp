@@ -94,9 +94,8 @@ public:
 
 private:
     struct Slot {
-        H key{};
+        std::optional<H> key;
         std::uint32_t entry_index = 0;
-        bool occupied = false;
     };
 
     std::optional<std::size_t> find_slot(const H& key) const {
@@ -106,10 +105,10 @@ private:
         std::size_t slot = bucket(key);
         for (;;) {
             const Slot& current = slots_[slot];
-            if (!current.occupied) {
+            if (!current.key) {
                 return std::nullopt;
             }
-            if (current.key == key) {
+            if (*current.key == key) {
                 return slot;
             }
             slot = (slot + 1) & (slots_.size() - 1);
@@ -122,29 +121,28 @@ private:
 
     void insert_unchecked(H key, std::uint32_t entry_index) {
         std::size_t slot = bucket(key);
-        while (slots_[slot].occupied) {
+        while (slots_[slot].key) {
             slot = (slot + 1) & (slots_.size() - 1);
         }
         slots_[slot].key = std::move(key);
         slots_[slot].entry_index = entry_index;
-        slots_[slot].occupied = true;
         ++size_;
     }
 
     void erase_slot(std::size_t slot) {
         const std::size_t mask = slots_.size() - 1;
-        slots_[slot].occupied = false;
+        slots_[slot].key.reset();
         --size_;
 
         std::size_t next = (slot + 1) & mask;
-        while (slots_[next].occupied) {
-            const std::size_t home = bucket(slots_[next].key);
+        while (slots_[next].key) {
+            const std::size_t home = bucket(*slots_[next].key);
             const bool wrapped = next < slot;
             const bool home_outside = wrapped ? (home <= slot && home > next)
                                               : (home <= slot || home > next);
             if (home_outside) {
                 slots_[slot] = std::move(slots_[next]);
-                slots_[next].occupied = false;
+                slots_[next].key.reset();
                 slot = next;
             }
             next = (next + 1) & mask;
@@ -157,8 +155,8 @@ private:
         slots_.assign(next, Slot{});
         size_ = 0;
         for (Slot& slot : old) {
-            if (slot.occupied) {
-                insert_unchecked(std::move(slot.key), slot.entry_index);
+            if (slot.key) {
+                insert_unchecked(std::move(*slot.key), slot.entry_index);
             }
         }
     }
