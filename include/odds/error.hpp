@@ -30,7 +30,7 @@ enum class Error {
     negative_weight,
     /// An operation required a positive injection or removed mass and got 0.
     zero_weight,
-    /// An operand distribution had total mass 0.
+    /// A required distribution was empty or had total mass 0.
     zero_total,
     /// `convolve` or `convolve_in_place` was called with no operands.
     empty_operands,

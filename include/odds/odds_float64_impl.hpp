@@ -569,6 +569,10 @@ Status OddsFloat64<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn
     if constexpr (!hook_present_v<ConvolveFn>) {
         return Status{Error::nil_convolve_function};
     } else {
+        if (size() == 0 || total_ == 0.0 ||
+            ((others.size() == 0 || others.total() == 0.0) || ...)) {
+            return Status{Error::zero_total};
+        }
         Self current = copy();
         Status status{};
         auto convolve_one = [&](const Self& other) {
@@ -683,6 +687,10 @@ Status OddsFloat64<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn
     if constexpr (!hook_present_v<ConvolveInPlaceFn>) {
         return Status{Error::nil_convolve_in_place};
     } else {
+        if (size() == 0 || total_ == 0.0 ||
+            ((others.size() == 0 || others.total() == 0.0) || ...)) {
+            return Status{Error::zero_total};
+        }
         Self current = copy();
         Status status{};
         auto convolve_one = [&](const Self& other) {

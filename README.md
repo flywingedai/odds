@@ -100,6 +100,8 @@ Mutating methods return `Status`. Check `status.ok()` or `status.error`. `error_
 
 `convolve_in_place` left-folds operands through `convolve_in_place_hook`. The implementation copies the distribution, clears the working copy before each pairwise step, and commits only on success. The hook writes children into the receiver, typically with `add`. Return that write's `Status` so a failed mutation fails the call and leaves the original distribution unchanged.
 
+Both methods require at least one operand (`empty_operands` otherwise) and a present hook (`nil_convolve_function` or `nil_convolve_in_place`). The receiver and every operand must have non-empty support and positive total mass; otherwise the call returns `zero_total` and leaves the distribution unchanged. Those checks run after the empty-operand and missing-hook checks.
+
 `extend` maps each payload, rehashes, and merges collisions by summing weights. `extend_odds` replaces each entry with a child distribution and merges scaled children.
 
 ## Scale
