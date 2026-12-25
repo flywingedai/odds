@@ -113,6 +113,7 @@ public:
     }
 
     /// Like `add`, but on collision merge data with `combine_function`.
+    /// Each hook call receives both payloads cloned through `CopyFn`.
     Status add_combine(D data, BigInt weight) {
         H key = hash_function(data);
         return add_hashed(std::move(key), std::move(data), weight, AddMode::combine);
@@ -124,6 +125,7 @@ public:
     }
 
     /// Like `add`, but on collision store `combine_in_place(existing, incoming)`.
+    /// Each hook call receives both payloads cloned through `CopyFn`.
     Status add_combine_in_place(D data, BigInt weight) {
         H key = hash_function(data);
         return add_hashed(std::move(key), std::move(data), weight, AddMode::combine_in_place);
@@ -193,12 +195,14 @@ public:
     }
 
     /// Like `merge`, but on collision merge data with `combine_function`.
+    /// Each hook call receives both payloads cloned through `CopyFn`.
     template <class... Others>
     Status merge_combine(const Others&... others) {
         return merge_with(AddMode::combine, others...);
     }
 
     /// Like `merge`, but on collision store `combine_in_place(existing, incoming)`.
+    /// Each hook call receives both payloads cloned through `CopyFn`.
     template <class... Others>
     Status merge_combine_in_place(const Others&... others) {
         return merge_with(AddMode::combine_in_place, others...);
@@ -230,6 +234,7 @@ public:
 
     /// Replace each entry with a child distribution, then merge scaled children.
     /// `add_combine` and `add_combine_in_place` select the collision policy.
+    /// Combine collisions clone both payloads through `CopyFn` before the hook.
     /// `convolve_in_place` is reserved and ignored.
     template <class FanFn>
     Status extend_odds(FanFn fan, OddsFlags flags = OddsFlags::add_default);

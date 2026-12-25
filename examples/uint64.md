@@ -107,6 +107,8 @@ full.add_combine_in_place("heads", 1);
 full.add_entry_combine_in_place(entry);
 ```
 
+Each combine hook call receives both payloads cloned through `CopyFn`. The hook result is stored through `CopyFn`.
+
 `add_odds` uses the integer rescale model. Let `g = gcd(other.total(), weight)`. This distribution is scaled by `other.total() / g`, then each `other` entry is added scaled by `weight / g`. Existing weights can change. `{a:1}` plus `add_odds({x:2, y:2}, 2)` yields total `6` and `a` weight `2`.
 
 ```cpp
@@ -134,7 +136,7 @@ auto empty = dist.as_reference();     // same hooks, no entries
 dist.clear();                         // drop entries, keep hooks
 ```
 
-`CopyFn` clones stored payloads. Implicit copy and copy-assignment use the same hook. Move transfers ownership. Applying `CopyFn` again to a stored value must leave that value equivalent.
+`CopyFn` clones stored payloads. Implicit copy and copy-assignment use the same hook. Combine hook calls clone both payloads through `CopyFn`. Move transfers ownership. Applying `CopyFn` again to a stored value must leave that value equivalent.
 
 ## Remove and replace
 

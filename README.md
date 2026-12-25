@@ -71,7 +71,7 @@ for (const auto& entry : o.entries()) {
 }
 ```
 
-`add` accepts weight `0`. On hash collision, `add` sums weights and keeps the existing payload. `add_combine` also merges payloads with `combine_function`. `add_combine_in_place` stores the `Data` returned by `combine_in_place`.
+`add` accepts weight `0`. On hash collision, `add` sums weights and keeps the existing payload. `add_combine` also merges payloads with `combine_function`. `add_combine_in_place` stores the `Data` returned by `combine_in_place`. Each combine hook call receives both payloads cloned through `CopyFn`. The hook result is stored through `CopyFn`.
 
 `add` stores `copy_function(Data)`. Implicit copy, copy-assignment, `copy()`, and every other duplication of a stored payload clone through the same hook. Move transfers ownership. `CopyFn` must clone a stored value: applying it again to data already stored through `CopyFn` must leave that payload equivalent. A `shared_ptr` clone is valid; a transform such as `s + "!"` is not. The default `IdentityCopy` stores `Data` unchanged.
 
@@ -90,9 +90,9 @@ Construction takes a required `HashFn` (`D -> H`) and optional hooks:
 
 | Hook | Role |
 |------|------|
-| `CopyFn` | Clone stored payload on insert, copy, and every other duplication. Must be idempotent on stored values |
-| `CombineFn` | Merge payloads on `*_combine` collision |
-| `CombineInPlaceFn` | Merge payloads and return the stored `Data` |
+| `CopyFn` | Clone stored payload on insert, copy, every other duplication, and before each combine hook. Must be idempotent on stored values |
+| `CombineFn` | Merge payloads on `*_combine` collision. Receives both payloads cloned through `CopyFn` |
+| `CombineInPlaceFn` | Merge payloads and return the stored `Data`. Receives both payloads cloned through `CopyFn` |
 | `ConvolveFn` | `(Odds*, const Entry&, const Entry&) -> vector<Entry>` |
 | `ConvolveInPlaceFn` | `(Odds*, const Entry&, const Entry&) -> void` or `Status` |
 | `DisplayFn` | Payload to string for `to_string()` |
