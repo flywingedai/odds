@@ -1,20 +1,5 @@
 # Changelog
 
-## Unreleased
-
-### Added
-
-- CI installs the library and builds a `find_package(odds)` consumer (#26).
-
-### Fixed
-
-- `odds/version.hpp` ships in the public include tree so `#include <odds/odds.hpp>` works with `-Iinclude` alone (#24).
-- `convolve` and `convolve_in_place` clone both parent entries through `CopyFn` before each hook call (#28).
-- `first()` returns `std::optional<D>` so empty distributions yield `std::nullopt` and `D` need not be default-constructible (#25).
-- `translate` clones each source entry through `CopyFn` before the map call (#32).
-- Combine and combine-in-place collisions clone both payloads through `CopyFn` before the hook and store the result through `CopyFn` (#33).
-- `ConvolveInPlaceFn` returns `Status`. A failed hook write fails `convolve_in_place` and leaves the original distribution unchanged (#34).
-
 ## 0.1.0 — 2026-12-25
 
 Internal release for use before a public 1.0.0.
@@ -27,6 +12,12 @@ Internal release for use before a public 1.0.0.
 - `convolve` and `convolve_in_place` return `zero_total` when the receiver or any operand is empty or has total mass 0 (#6).
 - Hash keys no longer need a default constructor (#7).
 - Constructors and 128-bit arithmetic build warning-clean under `-Wall -Wextra -Wpedantic` (#8).
+- `odds/version.hpp` ships in the public include tree so `#include <odds/odds.hpp>` works with `-Iinclude` alone (#24).
+- `convolve` and `convolve_in_place` clone both parent entries through `CopyFn` before each hook call (#28).
+- `first()` returns `std::optional<D>` so empty distributions yield `std::nullopt` and `D` need not be default-constructible (#25).
+- `translate` clones each source entry through `CopyFn` before the map call (#32).
+- Combine and combine-in-place collisions clone both payloads through `CopyFn` before the hook and store the result through `CopyFn` (#33).
+- `ConvolveInPlaceFn` returns `Status`. A failed hook write fails `convolve_in_place` and leaves the original distribution unchanged (#34).
 
 ### Changed
 
@@ -42,3 +33,4 @@ Internal release for use before a public 1.0.0.
 - Optional tests and benchmarks, off by default when consumed via `add_subdirectory`.
 - GitHub Actions CI on GCC and Clang.
 - `Threads::Threads` on the interface target for parallel helpers.
+- CI installs the library and builds a `find_package(odds)` consumer (#26).
