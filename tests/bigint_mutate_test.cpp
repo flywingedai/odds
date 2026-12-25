@@ -57,6 +57,19 @@ void test_remove_and_replace() {
     const auto failed = o.replace_hash_with_data("missing", "q");
     expect(failed.error == odds::Error::zero_weight, "replace missing fails");
     expect(o.size() == before_size && o.total() == before_total, "failed replace leaves state");
+
+    const auto missing_odds = o.replace_hash_with_odds("missing", replacement);
+    expect(missing_odds.error == odds::Error::zero_weight, "replace missing key fails");
+    expect(o.size() == before_size && o.total() == before_total,
+           "failed replace_hash_with_odds leaves state");
+
+    StringOdds zero_key{identity_hash};
+    expect(zero_key.add("z", odds::BigInt{0}).ok() && zero_key.add("k", odds::BigInt{1}).ok(),
+           "seed zero-mass replace");
+    const auto zero_status = zero_key.replace_hash_with_data("z", "q");
+    expect(zero_status.error == odds::Error::zero_weight, "replace zero mass fails");
+    expect(zero_key.find("z") != nullptr && zero_key.total() == odds::BigInt{1},
+           "zero-mass replace leaves state");
 }
 
 void test_add_odds_and_scale() {
@@ -142,6 +155,27 @@ void test_reduce_merge_extend() {
     expect(parallel.extend_odds_parallel(fan, odds::OddsFlags::add_default, 2).ok(),
            "extend_odds_parallel");
     expect(parallel.exists_hash("q0") && parallel.exists_hash("r1"), "parallel children");
+
+    auto combine_payload = [](const std::string& a, const std::string& b) { return a + b; };
+    odds::OddsBigInt<std::string, std::string, decltype(identity_hash), odds::IdentityCopy,
+                     decltype(combine_payload)>
+        combined_extend{identity_hash, {}, combine_payload};
+    expect(combined_extend.add("s", odds::BigInt{1}).ok() &&
+               combined_extend.add("t", odds::BigInt{1}).ok(),
+           "seed extend_odds combine");
+    auto same_child = [](const auto& parent, const auto&) {
+        auto child = parent.as_reference();
+        child.add("z", odds::BigInt{1});
+        return child;
+    };
+    expect(combined_extend.extend_odds(same_child, odds::OddsFlags::add_combine).ok(),
+           "extend_odds combine flag");
+    expect(combined_extend.size() == 1 && combined_extend.find("z") != nullptr,
+           "extend_odds combine merges");
+
+    StringOdds empty_extend{identity_hash};
+    expect(empty_extend.extend_odds(fan).ok() && empty_extend.size() == 0,
+           "empty extend_odds is a no-op");
 
     StringOdds failing{identity_hash};
     expect(failing.add("u", odds::BigInt{1}).ok(), "seed empty child");

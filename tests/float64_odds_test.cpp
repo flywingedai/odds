@@ -188,6 +188,16 @@ void test_copyfn_clones_pointer_payload() {
     *copied.find("v")->data = "changed";
     expect(*o.find("v")->data == "v", "float mutating implicit copy leaves original");
 
+    auto assigned = o.as_reference();
+    assigned = o;
+    const auto* original = o.find("v");
+    const auto* assigned_entry = assigned.find("v");
+    expect(assigned_entry != nullptr && assigned_entry->data && original != nullptr &&
+               assigned_entry->data.get() != original->data.get(),
+           "float copy assignment detaches pointer payload");
+    *assigned_entry->data = "assigned";
+    expect(*original->data == "v", "float mutating assigned copy leaves original");
+
     const auto kept_extend = o.find("v")->data;
     expect(o.extend(mutate_map).ok(), "float extend with mutating mapper");
     expect(*kept_extend == "v", "float extend mapper write leaves stored payload");
