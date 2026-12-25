@@ -191,6 +191,8 @@ inplace.convolve_in_place(inplace.copy());
 
 `convolve_in_place` copies the current distribution, clears that working copy before each pairwise step, then calls the in-place hook once per pair. The hook writes children into the receiver, typically with `add`. Return that write's `Status` so a failed mutation fails the call.
 
+`convolve` and `convolve_in_place` return `empty_operands` when called with no operands, and the matching nil-hook error when the hook is missing. After those checks, an empty receiver or operand, or one with total mass 0, returns `zero_total` and leaves the distribution unchanged.
+
 ```cpp
 auto labels = odds::make_long_double<std::string, std::string>(hash);
 labels.add("aa", 0.4L);

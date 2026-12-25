@@ -207,7 +207,10 @@ public:
 
     /// Left-fold convolution with deferred `localSum` scaling, then one GCD reduce.
     /// Scratch mass stays in `BigInt` until after reduce. Fails if a finished
-    /// `uint64` weight still overflows.
+    /// `uint64` weight still overflows. No operands returns `empty_operands`.
+    /// A missing hook returns `nil_convolve_function`. An empty receiver or
+    /// operand, or one with total mass 0, returns `zero_total` and leaves the
+    /// distribution unchanged.
     template <class... Others>
     Status convolve(const Others&... others);
 
@@ -215,6 +218,9 @@ public:
     /// Works on a copy, clears the working receiver before each pairwise step,
     /// and commits only on success. The hook writes children into the receiver.
     /// A hook that returns `Status` fails the call when that status is not ok.
+    /// No operands returns `empty_operands`. A missing hook returns
+    /// `nil_convolve_in_place`. An empty receiver or operand, or one with total
+    /// mass 0, returns `zero_total` and leaves the distribution unchanged.
     template <class... Others>
     Status convolve_in_place(const Others&... others);
 

@@ -569,6 +569,10 @@ Status OddsLongDouble<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, Convolv
     if constexpr (!hook_present_v<ConvolveFn>) {
         return Status{Error::nil_convolve_function};
     } else {
+        if (size() == 0 || total_ == 0.0L ||
+            ((others.size() == 0 || others.total() == 0.0L) || ...)) {
+            return Status{Error::zero_total};
+        }
         Self current = copy();
         Status status{};
         auto convolve_one = [&](const Self& other) {
@@ -683,6 +687,10 @@ Status OddsLongDouble<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, Convolv
     if constexpr (!hook_present_v<ConvolveInPlaceFn>) {
         return Status{Error::nil_convolve_in_place};
     } else {
+        if (size() == 0 || total_ == 0.0L ||
+            ((others.size() == 0 || others.total() == 0.0L) || ...)) {
+            return Status{Error::zero_total};
+        }
         Self current = copy();
         Status status{};
         auto convolve_one = [&](const Self& other) {

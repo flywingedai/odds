@@ -200,6 +200,103 @@ void test_copyfn_clones_pointer_payload() {
     expect(clones >= 3, "long double convolve_in_place snapshot clones through CopyFn");
 }
 
+void test_empty_convolution() {
+    using Entry = StringOdds::Entry;
+    auto convolve = [](auto*, const Entry& a, const Entry& b) {
+        return std::vector<Entry>{odds::make_entry_long_double<std::string, std::string>(
+            a.data + b.data, a.data + b.data, 1.0L)};
+    };
+    using AllocOdds =
+        odds::OddsLongDouble<std::string, std::string, decltype(identity_hash), odds::IdentityCopy,
+                             odds::NoHook, odds::NoHook, decltype(convolve)>;
+    auto hook = [](auto* self, const Entry& a, const Entry& b) {
+        return self->add(a.data + b.data, 1.0L);
+    };
+    using HookOdds =
+        odds::OddsLongDouble<std::string, std::string, decltype(identity_hash), odds::IdentityCopy,
+                             odds::NoHook, odds::NoHook, odds::NoHook, decltype(hook)>;
+
+    AllocOdds empty_left{identity_hash, {}, {}, {}, convolve};
+    AllocOdds right{identity_hash, {}, {}, {}, convolve};
+    expect(right.add("T", 1.0L).ok(), "seed empty-left operand");
+    const auto empty_left_status = empty_left.convolve(right);
+    expect(!empty_left_status.ok() && empty_left_status.error == odds::Error::zero_total,
+           "empty left convolve returns zero_total");
+    expect(empty_left.size() == 0 && empty_left.total() == 0.0L, "empty left convolve leaves state");
+
+    AllocOdds left{identity_hash, {}, {}, {}, convolve};
+    AllocOdds empty_right{identity_hash, {}, {}, {}, convolve};
+    expect(left.add("H", 1.0L).ok(), "seed empty-right receiver");
+    const auto empty_right_status = left.convolve(empty_right);
+    expect(!empty_right_status.ok() && empty_right_status.error == odds::Error::zero_total,
+           "empty operand convolve returns zero_total");
+    expect(left.size() == 1 && left.find("H") != nullptr && left.total() == 1.0L,
+           "empty operand convolve leaves state");
+
+    AllocOdds zero_left{identity_hash, {}, {}, {}, convolve};
+    expect(zero_left.add("Z", 0.0L).ok(), "seed zero-total receiver");
+    const auto zero_left_status = zero_left.convolve(right);
+    expect(!zero_left_status.ok() && zero_left_status.error == odds::Error::zero_total,
+           "zero-total receiver convolve returns zero_total");
+    expect(zero_left.size() == 1 && zero_left.total() == 0.0L, "zero-total receiver leaves state");
+
+    AllocOdds zero_right{identity_hash, {}, {}, {}, convolve};
+    expect(zero_right.add("Z", 0.0L).ok(), "seed zero-total operand");
+    const auto zero_right_status = left.convolve(zero_right);
+    expect(!zero_right_status.ok() && zero_right_status.error == odds::Error::zero_total,
+           "zero-total operand convolve returns zero_total");
+    expect(left.size() == 1 && left.find("H") != nullptr && left.total() == 1.0L,
+           "zero-total operand leaves state");
+
+    AllocOdds fold = left.copy();
+    const auto fold_status = fold.convolve(right, empty_right);
+    expect(!fold_status.ok() && fold_status.error == odds::Error::zero_total,
+           "left fold with empty operand returns zero_total");
+    expect(fold.size() == 1 && fold.find("H") != nullptr && fold.total() == 1.0L,
+           "left fold empty operand leaves state");
+
+    const auto no_operands = left.convolve();
+    expect(!no_operands.ok() && no_operands.error == odds::Error::empty_operands,
+           "convolve with no operands returns empty_operands");
+
+    StringOdds missing{identity_hash};
+    StringOdds missing_right{identity_hash};
+    expect(missing_right.add("T", 1.0L).ok(), "seed missing-hook operand");
+    const auto missing_empty = missing.convolve(missing_right);
+    expect(!missing_empty.ok() && missing_empty.error == odds::Error::nil_convolve_function,
+           "missing hook is checked before zero_total");
+    const auto missing_none = missing.convolve();
+    expect(!missing_none.ok() && missing_none.error == odds::Error::empty_operands,
+           "empty operands is checked before missing hook");
+
+    HookOdds inplace_empty{identity_hash, {}, {}, {}, {}, hook};
+    HookOdds inplace_right{identity_hash, {}, {}, {}, {}, hook};
+    expect(inplace_right.add("T", 1.0L).ok(), "seed in-place empty-left operand");
+    const auto inplace_empty_status = inplace_empty.convolve_in_place(inplace_right);
+    expect(!inplace_empty_status.ok() && inplace_empty_status.error == odds::Error::zero_total,
+           "empty left convolve_in_place returns zero_total");
+    expect(inplace_empty.size() == 0 && inplace_empty.total() == 0.0L,
+           "empty left convolve_in_place leaves state");
+
+    HookOdds inplace_left{identity_hash, {}, {}, {}, {}, hook};
+    HookOdds inplace_zero{identity_hash, {}, {}, {}, {}, hook};
+    expect(inplace_left.add("H", 1.0L).ok() && inplace_zero.add("Z", 0.0L).ok(),
+           "seed in-place zero-total operand");
+    const auto inplace_zero_status = inplace_left.convolve_in_place(inplace_zero);
+    expect(!inplace_zero_status.ok() && inplace_zero_status.error == odds::Error::zero_total,
+           "zero-total operand convolve_in_place returns zero_total");
+    expect(inplace_left.size() == 1 && inplace_left.find("H") != nullptr &&
+               inplace_left.total() == 1.0L,
+           "zero-total operand convolve_in_place leaves state");
+
+    StringOdds missing_inplace{identity_hash};
+    expect(missing_inplace.add("H", 1.0L).ok(), "seed missing in-place hook");
+    const auto missing_inplace_status = missing_inplace.convolve_in_place(missing_inplace.copy());
+    expect(!missing_inplace_status.ok() &&
+               missing_inplace_status.error == odds::Error::nil_convolve_in_place,
+           "missing in-place hook is checked before zero_total");
+}
+
 }  // namespace
 
 int main() {
@@ -208,6 +305,7 @@ int main() {
     test_normalize_and_add_odds();
     test_convolve_and_sample();
     test_convolve_in_place();
+    test_empty_convolution();
     test_copyfn_clones_pointer_payload();
     return finish_tests("long_double_odds_test");
 }
