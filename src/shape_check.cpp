@@ -1,8 +1,16 @@
 #include "odds/odds.hpp"
 
+#include <cstring>
 #include <string>
 
 int main() {
+    if (ODDS_VERSION_MAJOR != 0 || ODDS_VERSION_MINOR != 1 || ODDS_VERSION_PATCH != 0) {
+        return 1;
+    }
+    if (std::strcmp(ODDS_VERSION, "0.1.0") != 0) {
+        return 1;
+    }
+
     auto hash = [](const std::string& s) { return s; };
     odds::OddsUint64<std::string, std::string, decltype(hash)> uint_odds{hash};
     odds::OddsFloat64<std::string, std::string, decltype(hash)> float_odds{hash};

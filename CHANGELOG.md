@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `odds/version.hpp` ships in the public include tree so `#include <odds/odds.hpp>` works with `-Iinclude` alone (#24).
+
 ## 0.1.0 — 2026-12-25
 
 Internal release for use before a public 1.0.0.
