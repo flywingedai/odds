@@ -21,11 +21,32 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Consumers can add this repository and link the interface target:
+`make test` runs the same configure, build, and CTest steps. Tests and benchmarks build by default when this repository is the top-level project. Pass `-DODDS_BUILD_TESTS=OFF` or `-DODDS_BUILD_BENCHMARKS=OFF` to skip them.
+
+## Install
+
+```bash
+cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/usr/local
+cmake --build build
+cmake --install build
+```
+
+`make install` installs into the default prefix.
+
+## Consume
+
+Add this repository as a subdirectory. Tests and benchmarks stay off unless requested:
 
 ```cmake
 add_subdirectory(path/to/odds)
-target_link_libraries(my_app PRIVATE odds)
+target_link_libraries(my_app PRIVATE odds::odds)
+```
+
+Or use an installed package:
+
+```cmake
+find_package(odds 0.1.0 REQUIRED)
+target_link_libraries(my_app PRIVATE odds::odds)
 ```
 
 Include the umbrella header or a single backend:

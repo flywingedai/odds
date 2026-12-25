@@ -1,4 +1,4 @@
-.PHONY: configure build test
+.PHONY: configure build test install
 
 configure:
 	cmake -S . -B build
@@ -8,3 +8,6 @@ build: configure
 
 test: build
 	ctest --test-dir build --output-on-failure
+
+install: build
+	cmake --install build

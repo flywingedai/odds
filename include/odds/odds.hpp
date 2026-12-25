@@ -14,6 +14,7 @@
 /// ```
 
 #include "odds/flags.hpp"
+#include "odds/version.hpp"
 
 #include "odds/entry.hpp"
 #include "odds/odds_bigint.hpp"
