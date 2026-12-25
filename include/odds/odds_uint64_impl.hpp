@@ -1111,8 +1111,9 @@ auto OddsUint64<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn,
     -> OddsUint64<D2, H2, HashFn2> {
     OddsUint64<D2, H2, HashFn2> out{std::move(hash)};
     for (const Entry& entry : entries_) {
-        D2 mapped = map(entry);
-        if (!out.add(std::move(mapped), entry.weight)) {
+        const Entry cloned = copy_entry_uint64(entry, copy_function);
+        D2 mapped = map(cloned);
+        if (!out.add(std::move(mapped), cloned.weight)) {
             return OddsUint64<D2, H2, HashFn2>{std::move(out.hash_function)};
         }
     }

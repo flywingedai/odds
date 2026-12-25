@@ -309,6 +309,7 @@ public:
     std::vector<std::pair<H, std::uint64_t>> hash_weights() const;
 
     /// Map payloads and keys into a new distribution of the same weight type.
+    /// Each map call receives the source entry cloned through `CopyFn`.
     /// On failure, returns an empty distribution.
     template <class D2, HashKey H2, class MapFn, class HashFn2>
     auto translate(MapFn map, HashFn2 hash) const

@@ -64,7 +64,7 @@ A call with no operands returns `empty_operands`. A missing hook returns `nil_co
 
 ## Translate and extend
 
-`translate` maps payloads and keys into a new hash-only distribution of the same weight type. On failure it returns an empty distribution.
+`translate` maps payloads and keys into a new hash-only distribution of the same weight type. Each map call receives the source entry cloned through `CopyFn`. On failure it returns an empty distribution.
 
 `extend_odds` and `extend_odds_parallel` honor `add_combine` and `add_combine_in_place`. `OddsFlags::convolve_in_place` is a reserved bit and is ignored.
 

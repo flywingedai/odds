@@ -2,6 +2,7 @@
 #include "uint64_test_support.hpp"
 
 #include <cmath>
+#include <memory>
 #include <random>
 #include <set>
 #include <string>
@@ -124,6 +125,24 @@ void test_conditions_split_translate() {
            "translate maps payloads");
 }
 
+void test_translate_clones_pointer_payload() {
+    using Payload = std::shared_ptr<std::string>;
+    using PtrEntry = odds::EntryLongDouble<Payload, std::string>;
+    auto hash = [](const Payload& p) { return *p; };
+    auto copy = [](const Payload& p) { return std::make_shared<std::string>(*p); };
+    odds::OddsLongDouble<Payload, std::string, decltype(hash), decltype(copy)> o{hash, copy};
+    expect(o.add(std::make_shared<std::string>("keep"), 1.0L).ok(), "seed translate clone");
+    const auto kept = o.find("keep")->data;
+    auto mapped = o.translate<int, int>([](const PtrEntry& entry) {
+        *entry.data = "mutated-translate";
+        return 1;
+    }, [](int n) { return n; });
+    expect(mapped.size() == 1 && mapped.find(1) != nullptr, "translate with mutating map");
+    expect(*kept == "keep", "translate mapper write leaves source payload");
+    expect(o.find("keep") != nullptr && *o.find("keep")->data == "keep",
+           "translate leaves source distribution unchanged");
+}
+
 }  // namespace
 
 int main() {
@@ -132,5 +151,6 @@ int main() {
     test_introspection();
     test_first_without_default_ctor();
     test_conditions_split_translate();
+    test_translate_clones_pointer_payload();
     return finish_tests("long double query tests");
 }
