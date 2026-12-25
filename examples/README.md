@@ -32,6 +32,8 @@ if (!status) {  // Status converts to bool
 
 `error_string` returns a stable name for every `Error` value: `ok`, `nil_hash_function`, `nil_entry`, `nil_combine_function`, `nil_combine_in_place`, `nil_convolve_function`, `nil_convolve_in_place`, `uint64_overflow`, `non_finite_float`, `negative_weight`, `zero_weight`, `zero_total`, `empty_operands`, `invalid_argument`.
 
+`nil_hash_function` and `nil_entry` are reserved and unused. Hash is required at construction. `negative_weight` is for floating mass. `BigInt` is unsigned.
+
 ```cpp
 odds::MassResult removed = uint_dist.remove_hash("heads");
 odds::FloatMassResult float_removed = float_dist.remove_hash("heads");
@@ -67,7 +69,7 @@ Combine hooks take `(existing, incoming)` payloads. `ConvolveFn` takes `(Odds*, 
 `extend_odds` and `extend_odds_parallel` take `OddsFlags`:
 
 ```cpp
-odds::OddsFlags flags = odds::OddsFlags::add_combine | odds::OddsFlags::convolve_in_place;
+odds::OddsFlags flags = odds::OddsFlags::add_combine | odds::OddsFlags::add_combine_in_place;
 if (odds::has_flag(flags, odds::OddsFlags::add_combine)) {
     // combine payloads on collision
 }
@@ -78,10 +80,10 @@ if (odds::has_flag(flags, odds::OddsFlags::add_combine)) {
 | `add_default` | Collision keeps existing payload |
 | `add_combine` | Collision uses `combine_function` |
 | `add_combine_in_place` | Collision uses `combine_in_place` |
-| `convolve_in_place` | Reserved flag bit |
+| `convolve_in_place` | Reserved flag bit. Unused by `extend_odds` |
 
 `AddMode` (`weight_only`, `combine`, `combine_in_place`) is the matching collision policy used by add and merge.
 
 ## Lookup helpers users call
 
-`HashIndex` is the internal key-to-slot table. User code looks up outcomes with `find`, `exists_hash`, and `exists_data` on the distribution.
+`HashIndex` is the internal key-to-slot table. The library is header-only, so the type is visible through the backend headers. User code looks up outcomes with `find`, `exists_hash`, and `exists_data` on the distribution.

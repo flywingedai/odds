@@ -281,7 +281,7 @@ if (const auto* hit = labels.find("a")) {
 std::cout << odds::sort_weight_asc_bigint(*ordered.front(), *ordered.back()) << '\n';
 ```
 
-Sampling draws in proportion to exact mass, including totals that do not fit in `uint64`.
+Sampling draws in proportion to exact mass, including totals that do not fit in `uint64`. Empty distributions, or total mass 0, make `sample` return `std::nullopt`.
 
 ## Rehash and translate
 
@@ -294,6 +294,8 @@ auto as_ints = labels.translate<int, int>(
     [](const auto& entry) { return static_cast<int>(entry.data.size()); },
     [](int n) { return n; });
 ```
+
+`translate` returns a hash-only distribution of the same weight type. On failure it returns an empty distribution.
 
 ## 25d6 walkthrough
 

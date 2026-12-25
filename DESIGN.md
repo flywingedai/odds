@@ -7,9 +7,11 @@
 Each `Odds*` value holds:
 
 - a dense `entries` vector of live support points
-- an open-addressed hash index from key `H` to a `uint32` position in `entries`
+- an open-addressed `HashIndex` from key `H` to a `uint32` position in `entries`
 - `total`, the sum of entry weights
 - hook objects stored by value
+
+`HashIndex` is an implementation detail. The library is header-only, so the type is visible. User code looks up outcomes with `find`, `exists_hash`, and `exists_data`.
 
 `Entry` caches `hash` so `add_entry`, merge, and convolution can reuse the key. The index is the lookup structure. `entries` is the storage. Iteration, reduce, scale, and sampling walk packed memory.
 
@@ -26,10 +28,11 @@ Hash-index delete swaps the last live entry into the vacated slot so `entries` s
 ## Weight rules
 
 - `uint64` add and scale refuse overflow. A failed mutation leaves the distribution unchanged.
-- `float64` and `long double` refuse NaN, Inf, and negative mass.
-- bigint mass is exact. Convolution stays in `BigInt`.
+- `float64` and `long double` refuse NaN, Inf, and negative mass. Negative mass returns `negative_weight`.
+- bigint mass is exact and unsigned. Convolution stays in `BigInt`.
 - `uint64` convolution and `extend_odds` use `BigInt` intermediates, then narrow. A finished weight that does not fit in `uint64` is refused.
 - `scale(0)` clears the distribution on every backend: no entries, `total == 0`. `scale(1)` leaves entries unchanged.
+- `Error::nil_hash_function` and `Error::nil_entry` are reserved and unused. Hash is required at construction. `error_string` still names every `Error` value.
 
 ## add_odds
 
@@ -41,10 +44,13 @@ Hash-index delete swaps the last live entry into the vacated slot so `entries` s
 
 - `uint64` and bigint: divide every weight and `total` by the GCD of entry masses.
 - `float64` and `long double`: scale so the geometric mean of the smallest and largest positive weights is 1.
+- `reduce` and `reduce_parallel` return `Self&`. Float reduce that cannot produce finite scaled weights leaves the distribution unchanged.
 
 ## Convolution
 
 Convolution left-folds operands through `convolve_function`. Child mass uses deferred `localSum` scaling: a running factor, lazy per-entry scale indices, one final scale pass, then reduce. The live distribution is not rescaled on every pair.
+
+Integer backends accumulate child mass in `BigInt`, apply deferred `localSum` scaling, GCD-reduce, then narrow `uint64` results. A finished `uint64` weight that still does not fit is refused. Bigint convolution stays in `BigInt`.
 
 Float convolution scales a pair when `localSum > 1 + 1e-12`. Long-double convolution uses `1e-15`.
 
@@ -54,7 +60,13 @@ A call with no operands returns `empty_operands`. A missing hook returns `nil_co
 
 ## Sampling
 
-`sample(engine)` draws in proportion to mass. `sample()` uses a thread-local `std::mt19937_64`. That generator is not cryptographic.
+`sample(engine)` draws in proportion to mass. `sample()` uses a thread-local `std::mt19937_64`. That generator is not cryptographic. Integer sample returns empty when the distribution is empty or total mass is 0. Float sample also returns empty when `total()` is not positive and finite.
+
+## Translate and extend
+
+`translate` maps payloads and keys into a new hash-only distribution of the same weight type. On failure it returns an empty distribution.
+
+`extend_odds` and `extend_odds_parallel` honor `add_combine` and `add_combine_in_place`. `OddsFlags::convolve_in_place` is a reserved bit and is ignored.
 
 ## Tests, examples, and benchmarks
 

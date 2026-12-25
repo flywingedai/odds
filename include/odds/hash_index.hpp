@@ -37,6 +37,9 @@ struct DefaultKeyHash {
 };
 
 /// Open-addressed map from key `H` to a dense entry index.
+///
+/// Implementation detail of the header-only backends. User code looks up
+/// outcomes with `find`, `exists_hash`, and `exists_data` on the distribution.
 template <class H, class KeyHash = DefaultKeyHash<H>>
     requires HashKey<H> && KeyHasher<KeyHash, H>
 class HashIndex {
