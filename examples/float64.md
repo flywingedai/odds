@@ -121,11 +121,12 @@ dist.add("bad", -0.1);                                      // negative_weight
 
 ```cpp
 auto snapshot = dist.copy();          // clone stored payloads through copy_function
+auto implicit = dist;                 // same clone as copy()
 auto empty = dist.as_reference();
 dist.clear();
 ```
 
-`CopyFn` clones stored payloads. Applying it again to a stored value must leave that value equivalent.
+`CopyFn` clones stored payloads. Implicit copy and copy-assignment use the same hook. Move transfers ownership. Applying `CopyFn` again to a stored value must leave that value equivalent.
 
 ## Remove and replace
 

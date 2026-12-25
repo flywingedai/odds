@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <random>
 #include <sstream>
@@ -49,6 +50,39 @@ public:
           display_function(std::move(display)),
           key_hash(std::move(key_hash)) {}
 
+    /// Copy constructor. Each stored payload is cloned through `copy_function`.
+    OddsBigInt(const OddsBigInt& other)
+        : OddsBigInt(other.hash_function, other.copy_function, other.combine_function,
+                     other.combine_in_place, other.convolve_function,
+                     other.convolve_in_place_hook, other.display_function, other.key_hash) {
+        entries_.reserve(other.entries_.size());
+        for (const Entry& entry : other.entries_) {
+            entries_.push_back(copy_entry_bigint(entry, copy_function));
+            index_.insert(entry.hash, static_cast<std::uint32_t>(entries_.size() - 1));
+        }
+        total_ = other.total_;
+    }
+
+    /// Move constructor. Transfers stored payloads.
+    OddsBigInt(OddsBigInt&&) = default;
+
+    /// Copy assignment. Each stored payload is cloned through `copy_function`.
+    OddsBigInt& operator=(const OddsBigInt& other) {
+        if (this != &other) {
+            *this = OddsBigInt(other);
+        }
+        return *this;
+    }
+
+    /// Move assignment. Transfers stored payloads.
+    OddsBigInt& operator=(OddsBigInt&& other) {
+        if (this != &other) {
+            std::destroy_at(this);
+            std::construct_at(this, std::move(other));
+        }
+        return *this;
+    }
+
     /// Empty distribution with the same hooks and no entries.
     Self as_reference() const {
         return Self{hash_function, copy_function, combine_function, combine_in_place,
@@ -57,16 +91,7 @@ public:
     }
 
     /// Deep copy. Each stored payload is cloned through `copy_function`.
-    Self copy() const {
-        Self out = as_reference();
-        out.entries_.reserve(entries_.size());
-        for (const Entry& entry : entries_) {
-            out.entries_.push_back(copy_entry_bigint(entry, copy_function));
-            out.index_.insert(entry.hash, static_cast<std::uint32_t>(out.entries_.size() - 1));
-        }
-        out.total_ = total_;
-        return out;
-    }
+    Self copy() const { return *this; }
 
     /// Drop every entry and set `total()` to 0. Hooks stay in place.
     Self& clear() {
@@ -237,7 +262,9 @@ public:
     std::optional<Entry> sample() const;
 
     /// Payload of the first stored entry, or `D{}` if empty. Not a statistical draw.
-    D first() const { return entries_.empty() ? D{} : entries_.front().data; }
+    D first() const {
+        return entries_.empty() ? D{} : copy_function(entries_.front().data);
+    }
 
     /// Sorted presentation using ascending weight.
     std::string to_string() const;
