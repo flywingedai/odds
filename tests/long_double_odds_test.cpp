@@ -222,7 +222,8 @@ void test_copyfn_clones_pointer_payload() {
 
     auto hook = [](auto* self, const Entry& a, const Entry& b) {
         *a.data = "left-mutated";
-        return self->add(b.data, 1.0L);
+        *b.data = "mutated-right";
+        return self->add(std::make_shared<std::string>("C"), 1.0L);
     };
     odds::OddsLongDouble<Payload, std::string, decltype(hash), decltype(copy), odds::NoHook,
                          odds::NoHook, odds::NoHook, decltype(hook)>
@@ -234,11 +235,84 @@ void test_copyfn_clones_pointer_payload() {
                right.add(std::make_shared<std::string>("R"), 1.0L).ok(),
            "seed long double convolve_in_place clone");
     const auto kept_left = left.find("L")->data;
+    const auto kept_right = right.find("R")->data;
     clones = 0;
     expect(left.convolve_in_place(right).ok(), "long double convolve_in_place mutating hook");
     expect(*kept_left == "L",
            "long double convolve_in_place snapshot write leaves original payload");
+    expect(*kept_right == "R",
+           "long double convolve_in_place hook write leaves operand payload");
     expect(clones >= 3, "long double convolve_in_place snapshot clones through CopyFn");
+
+    auto convolve = [](auto*, const Entry& a, const Entry& b) {
+        *a.data = "left-mutated";
+        *b.data = "mutated-right";
+        return std::vector<Entry>{odds::make_entry_long_double<Payload, std::string>(
+            std::string("C"), std::make_shared<std::string>("C"), 1.0L)};
+    };
+    odds::OddsLongDouble<Payload, std::string, decltype(hash), decltype(copy), odds::NoHook,
+                         odds::NoHook, decltype(convolve)>
+        alloc_left{hash, copy, {}, {}, convolve};
+    odds::OddsLongDouble<Payload, std::string, decltype(hash), decltype(copy), odds::NoHook,
+                         odds::NoHook, decltype(convolve)>
+        alloc_right{hash, copy, {}, {}, convolve};
+    expect(alloc_left.add(std::make_shared<std::string>("L"), 1.0L).ok() &&
+               alloc_right.add(std::make_shared<std::string>("R"), 1.0L).ok(),
+           "seed long double convolve clone");
+    const auto kept_alloc_left = alloc_left.find("L")->data;
+    const auto kept_alloc_right = alloc_right.find("R")->data;
+    expect(alloc_left.convolve(alloc_right).ok(), "long double convolve mutating hook");
+    expect(*kept_alloc_left == "L", "long double convolve hook write leaves receiver payload");
+    expect(*kept_alloc_right == "R", "long double convolve hook write leaves operand payload");
+
+    std::vector<std::string> seen_inplace;
+    auto pair_hook = [&seen_inplace](auto* self, const Entry& a, const Entry& b) {
+        seen_inplace.push_back(*a.data + *b.data);
+        *a.data = "left-mutated";
+        *b.data = "mutated-right";
+        return self->add(std::make_shared<std::string>("C"), 1.0L);
+    };
+    odds::OddsLongDouble<Payload, std::string, decltype(hash), decltype(copy), odds::NoHook,
+                         odds::NoHook, odds::NoHook, decltype(pair_hook)>
+        pair_left{hash, copy, {}, {}, {}, pair_hook};
+    odds::OddsLongDouble<Payload, std::string, decltype(hash), decltype(copy), odds::NoHook,
+                         odds::NoHook, odds::NoHook, decltype(pair_hook)>
+        pair_right{hash, copy, {}, {}, {}, pair_hook};
+    expect(pair_left.add(std::make_shared<std::string>("L"), 1.0L).ok() &&
+               pair_right.add(std::make_shared<std::string>("R1"), 1.0L).ok() &&
+               pair_right.add(std::make_shared<std::string>("R2"), 1.0L).ok(),
+           "seed long double convolve_in_place later-pair clone");
+    expect(pair_left.convolve_in_place(pair_right).ok(),
+           "long double convolve_in_place later-pair mutating hook");
+    expect(seen_inplace.size() == 2 &&
+               ((seen_inplace[0] == "LR1" && seen_inplace[1] == "LR2") ||
+                (seen_inplace[0] == "LR2" && seen_inplace[1] == "LR1")),
+           "long double convolve_in_place hook write leaves later pair payloads");
+
+    std::vector<std::string> seen_alloc;
+    auto pair_convolve = [&seen_alloc](auto*, const Entry& a, const Entry& b) {
+        seen_alloc.push_back(*a.data + *b.data);
+        *a.data = "left-mutated";
+        *b.data = "mutated-right";
+        return std::vector<Entry>{odds::make_entry_long_double<Payload, std::string>(
+            std::string("C"), std::make_shared<std::string>("C"), 1.0L)};
+    };
+    odds::OddsLongDouble<Payload, std::string, decltype(hash), decltype(copy), odds::NoHook,
+                         odds::NoHook, decltype(pair_convolve)>
+        pair_alloc_left{hash, copy, {}, {}, pair_convolve};
+    odds::OddsLongDouble<Payload, std::string, decltype(hash), decltype(copy), odds::NoHook,
+                         odds::NoHook, decltype(pair_convolve)>
+        pair_alloc_right{hash, copy, {}, {}, pair_convolve};
+    expect(pair_alloc_left.add(std::make_shared<std::string>("L"), 1.0L).ok() &&
+               pair_alloc_right.add(std::make_shared<std::string>("R1"), 1.0L).ok() &&
+               pair_alloc_right.add(std::make_shared<std::string>("R2"), 1.0L).ok(),
+           "seed long double convolve later-pair clone");
+    expect(pair_alloc_left.convolve(pair_alloc_right).ok(),
+           "long double convolve later-pair mutating hook");
+    expect(seen_alloc.size() == 2 &&
+               ((seen_alloc[0] == "LR1" && seen_alloc[1] == "LR2") ||
+                (seen_alloc[0] == "LR2" && seen_alloc[1] == "LR1")),
+           "long double convolve hook write leaves later pair payloads");
 }
 
 void test_empty_convolution() {

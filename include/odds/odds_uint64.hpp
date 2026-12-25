@@ -207,7 +207,8 @@ public:
 
     /// Left-fold convolution with deferred `localSum` scaling, then one GCD reduce.
     /// Scratch mass stays in `BigInt` until after reduce. Fails if a finished
-    /// `uint64` weight still overflows. No operands returns `empty_operands`.
+    /// `uint64` weight still overflows. Each hook call receives both parent
+    /// entries cloned through `CopyFn`. No operands returns `empty_operands`.
     /// A missing hook returns `nil_convolve_function`. An empty receiver or
     /// operand, or one with total mass 0, returns `zero_total` and leaves the
     /// distribution unchanged.
@@ -216,9 +217,10 @@ public:
 
     /// Pairwise in-place convolution through `convolve_in_place_hook`.
     /// Works on a copy, clears the working receiver before each pairwise step,
-    /// and commits only on success. The hook writes children into the receiver.
-    /// A hook that returns `Status` fails the call when that status is not ok.
-    /// No operands returns `empty_operands`. A missing hook returns
+    /// and commits only on success. Each hook call receives both parent
+    /// entries cloned through `CopyFn`. The hook writes children into the
+    /// receiver. A hook that returns `Status` fails the call when that status
+    /// is not ok. No operands returns `empty_operands`. A missing hook returns
     /// `nil_convolve_in_place`. An empty receiver or operand, or one with total
     /// mass 0, returns `zero_total` and leaves the distribution unchanged.
     template <class... Others>

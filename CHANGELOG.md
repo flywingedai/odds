@@ -5,6 +5,7 @@
 ### Fixed
 
 - `odds/version.hpp` ships in the public include tree so `#include <odds/odds.hpp>` works with `-Iinclude` alone (#24).
+- `convolve` and `convolve_in_place` clone both parent entries through `CopyFn` before each hook call (#28).
 
 ## 0.1.0 — 2026-12-25
 

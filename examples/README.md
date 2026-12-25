@@ -60,7 +60,7 @@ static_assert(!odds::hook_present_v<odds::NoHook>);
 
 `CopyFn` clones a stored payload on insert, on copy, and whenever a stored payload is duplicated. Implicit copy and copy-assignment clone through `CopyFn`. Move transfers ownership. It must be safe to apply `CopyFn` to data already stored through `CopyFn`. Use a clone such as a `shared_ptr` copy, not a transform such as `s + "!"`.
 
-Combine hooks take `(existing, incoming)` payloads. `ConvolveFn` takes `(Odds*, const Entry&, const Entry&)` and returns child entries. `ConvolveInPlaceFn` takes the same pair and writes into the receiver.
+Combine hooks take `(existing, incoming)` payloads. `ConvolveFn` takes `(Odds*, const Entry&, const Entry&)` and returns child entries. `ConvolveInPlaceFn` takes the same pair and writes into the receiver. Both convolution hooks receive parent entries cloned through `CopyFn`.
 
 `H` must be equality-comparable. If `H` has no `std::hash`, pass a `KeyHash` as the last template argument. See the backend pages for a custom hasher.
 

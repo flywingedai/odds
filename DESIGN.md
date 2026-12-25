@@ -48,13 +48,13 @@ Hash-index delete swaps the last live entry into the vacated slot so `entries` s
 
 ## Convolution
 
-Convolution left-folds operands through `convolve_function`. Child mass uses deferred `localSum` scaling: a running factor, lazy per-entry scale indices, one final scale pass, then reduce. The live distribution is not rescaled on every pair.
+Convolution left-folds operands through `convolve_function`. Each hook call receives both parent entries cloned through `CopyFn`. Child mass uses deferred `localSum` scaling: a running factor, lazy per-entry scale indices, one final scale pass, then reduce. The live distribution is not rescaled on every pair.
 
 Integer backends accumulate child mass in `BigInt`, apply deferred `localSum` scaling, GCD-reduce, then narrow `uint64` results. A finished `uint64` weight that still does not fit is refused. Bigint convolution stays in `BigInt`.
 
 Float convolution scales a pair when `localSum > 1 + 1e-12`. Long-double convolution uses `1e-15`.
 
-`convolve_in_place` left-folds the same way through `convolve_in_place_hook`. Each step snapshots the previous result as the left operand, cloning each stored payload through `CopyFn`, clears the working copy, and lets the hook write children into that receiver. The original distribution is replaced only after every operand succeeds. A hook that returns a failed `Status` aborts the call.
+`convolve_in_place` left-folds the same way through `convolve_in_place_hook`. Each step snapshots the previous result as the left operand, cloning each stored payload through `CopyFn`, clears the working copy, and lets the hook write children into that receiver. Each hook call clones both parent entries through `CopyFn`. The original distribution is replaced only after every operand succeeds. A hook that returns a failed `Status` aborts the call.
 
 A call with no operands returns `empty_operands`. A missing hook returns `nil_convolve_function` or `nil_convolve_in_place`. After those checks, an empty receiver or operand, or one with total mass 0, returns `zero_total` and leaves the distribution unchanged.
 
