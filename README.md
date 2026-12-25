@@ -7,7 +7,7 @@
 - `OddsLongDouble` — `long double` mass; same refusal rules as `float64`
 - `OddsBigInt` — exact arbitrary-precision integer mass
 
-The library is meant for large enumerations: branching game trees, dice combinations, and other sparse histograms where masses multiply and merge. Payload type `D` is stored by value. For large payloads, store a handle (`std::shared_ptr`, arena index, or ID) as `D` and copy that handle in `CopyFn`.
+The library is meant for large enumerations: branching game trees, dice combinations, and other sparse histograms where masses multiply and merge. Payload type `D` is stored by value. For large payloads, store a handle (`std::shared_ptr`, arena index, or ID) as `D` and clone that handle in `CopyFn` so `copy()` detaches the payload.
 
 `Odds` values are not safe for concurrent use. Parallel helpers require the caller to keep payload operations race-free.
 
@@ -52,7 +52,7 @@ for (const auto& entry : o.entries()) {
 
 `add` accepts weight `0`. On hash collision, `add` sums weights and keeps the existing payload. `add_combine` also merges payloads with `combine_function`. `add_combine_in_place` stores the `Data` returned by `combine_in_place`.
 
-`add` copies payload `Data` through `copy_function`. The default `IdentityCopy` stores `Data` unchanged.
+`add` stores `copy_function(Data)`. `copy()` clones each stored payload through the same hook. `CopyFn` must clone a stored value: applying it again to data already stored through `CopyFn` must leave that payload equivalent. A `shared_ptr` clone is valid; a transform such as `s + "!"` is not. The default `IdentityCopy` stores `Data` unchanged.
 
 ## Examples
 
@@ -69,7 +69,7 @@ Construction takes a required `HashFn` (`D -> H`) and optional hooks:
 
 | Hook | Role |
 |------|------|
-| `CopyFn` | Copy payload on insert and `copy()` |
+| `CopyFn` | Clone stored payload on insert and `copy()`. Must be idempotent on stored values |
 | `CombineFn` | Merge payloads on `*_combine` collision |
 | `CombineInPlaceFn` | Merge payloads and return the stored `Data` |
 | `ConvolveFn` | `(Odds*, const Entry&, const Entry&) -> vector<Entry>` |

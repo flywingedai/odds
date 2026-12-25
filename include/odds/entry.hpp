@@ -58,7 +58,7 @@ EntryUint64<D, H> make_entry_uint64(HashFn& hash, D data, std::uint64_t weight) 
     return EntryUint64<D, H>{std::move(key), std::move(data), weight};
 }
 
-/// Copy an entry. `copy` defaults to identity.
+/// Clone an entry payload through `copy`. `copy` defaults to identity.
 template <class D, class H, class CopyFn = IdentityCopy>
 EntryUint64<D, H> copy_entry_uint64(const EntryUint64<D, H>& entry, CopyFn copy = {}) {
     return EntryUint64<D, H>{entry.hash, copy(entry.data), entry.weight};
@@ -88,7 +88,7 @@ EntryFloat64<D, H> make_entry_float64(HashFn& hash, D data, double weight) {
     return EntryFloat64<D, H>{std::move(key), std::move(data), weight};
 }
 
-/// Copy a float entry. `copy` defaults to identity.
+/// Clone a float entry payload through `copy`. `copy` defaults to identity.
 template <class D, class H, class CopyFn = IdentityCopy>
 EntryFloat64<D, H> copy_entry_float64(const EntryFloat64<D, H>& entry, CopyFn copy = {}) {
     return EntryFloat64<D, H>{entry.hash, copy(entry.data), entry.weight};
@@ -118,7 +118,7 @@ EntryLongDouble<D, H> make_entry_long_double(HashFn& hash, D data, long double w
     return EntryLongDouble<D, H>{std::move(key), std::move(data), weight};
 }
 
-/// Copy a long double entry. `copy` defaults to identity.
+/// Clone a long double entry payload through `copy`. `copy` defaults to identity.
 template <class D, class H, class CopyFn = IdentityCopy>
 EntryLongDouble<D, H> copy_entry_long_double(const EntryLongDouble<D, H>& entry,
                                             CopyFn copy = {}) {
@@ -149,7 +149,7 @@ EntryBigInt<D, H> make_entry_bigint(HashFn& hash, D data, BigInt weight) {
     return EntryBigInt<D, H>{std::move(key), std::move(data), std::move(weight)};
 }
 
-/// Copy a bigint entry. Weight is cloned by value.
+/// Clone a bigint entry payload through `copy`. Weight is cloned by value.
 template <class D, class H, class CopyFn = IdentityCopy>
 EntryBigInt<D, H> copy_entry_bigint(const EntryBigInt<D, H>& entry, CopyFn copy = {}) {
     return EntryBigInt<D, H>{entry.hash, copy(entry.data), entry.weight};

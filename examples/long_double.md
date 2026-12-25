@@ -121,10 +121,12 @@ dist.add("bad", -0.1L);
 ## Copy, clear, reference
 
 ```cpp
-auto snapshot = dist.copy();
+auto snapshot = dist.copy();          // clone stored payloads through copy_function
 auto empty = dist.as_reference();
 dist.clear();
 ```
+
+`CopyFn` clones stored payloads. Applying it again to a stored value must leave that value equivalent.
 
 ## Remove and replace
 

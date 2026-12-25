@@ -76,11 +76,16 @@ void test_add_overflow_total_on_collision() {
 }
 
 void test_copy_on_insert() {
-    auto copy = [](const std::string& s) { return s + "!"; };
+    int calls = 0;
+    auto copy = [&calls](const std::string& s) {
+        ++calls;
+        return s;
+    };
     odds::OddsUint64<std::string, std::string, decltype(identity_hash), decltype(copy)> o{
         identity_hash, copy};
     expect(o.add("v", 4).ok(), "copy add");
-    expect(o.find("v")->data == "v!", "insert copies data through copy hook");
+    expect(calls == 1, "insert applies copy hook once");
+    expect(o.find("v")->data == "v", "insert stores cloned payload");
 }
 
 void test_add_entry_uses_cached_hash() {
@@ -91,12 +96,17 @@ void test_add_entry_uses_cached_hash() {
 }
 
 void test_add_entry_uses_copy_function() {
-    auto copy = [](const std::string& s) { return s + "!"; };
+    int calls = 0;
+    auto copy = [&calls](const std::string& s) {
+        ++calls;
+        return s;
+    };
     odds::OddsUint64<std::string, std::string, decltype(identity_hash), decltype(copy)> o{
         identity_hash, copy};
     const auto entry = odds::make_entry_uint64<std::string, std::string>("h", "v", 4);
     expect(o.add_entry(entry).ok(), "add entry copy");
-    expect(o.find("h")->data == "v!", "add entry copies data");
+    expect(calls == 1, "add entry applies copy hook once");
+    expect(o.find("h")->data == "v", "add entry stores cloned payload");
     expect(entry.data == "v", "caller entry unchanged");
 }
 

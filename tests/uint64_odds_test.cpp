@@ -1,6 +1,7 @@
 #include "odds/odds.hpp"
 #include "uint64_test_support.hpp"
 
+#include <memory>
 #include <string>
 
 namespace {
@@ -34,7 +35,7 @@ void test_as_reference_copies_hooks_empty() {
 
 void test_constructor_stores_hooks() {
     auto hash = [](const std::string& s) { return "h:" + s; };
-    auto copy = [](const std::string& s) { return s + s; };
+    auto copy = [](const std::string& s) { return s; };
     auto combine = [](const std::string& a, const std::string& b) { return a + "|" + b; };
     auto combine_in_place = [](const std::string& a, const std::string&) { return a; };
     using Entry = odds::EntryUint64<std::string, std::string>;
@@ -48,7 +49,7 @@ void test_constructor_stores_hooks() {
         o{hash, copy, combine, combine_in_place, convolve, convolve_in_place, display};
 
     expect(o.hash_function("x") == "h:x", "stored hash");
-    expect(o.copy_function("y") == "yy", "stored copy");
+    expect(o.copy_function("y") == "y", "stored copy");
     expect(o.combine_function("a", "b") == "a|b", "stored combine");
     expect(o.combine_in_place("p", "q") == "p", "stored combine in place");
     const Entry dummy{"x", "x", 1};
@@ -69,6 +70,39 @@ void test_copy_hook_runs_on_add() {
     expect(called, "constructor copy hook runs");
 }
 
+void test_copy_clones_stored_payload() {
+    int calls = 0;
+    auto copy = [&calls](const std::string& s) {
+        ++calls;
+        return s;
+    };
+    odds::OddsUint64<std::string, std::string, decltype(identity_hash), decltype(copy)> o{
+        identity_hash, copy};
+    expect(o.add("v", 4).ok(), "setup copy clone");
+    expect(calls == 1, "insert cloned once");
+    const auto snapshot = o.copy();
+    expect(calls == 2, "copy applies copy hook to stored payload");
+    expect(snapshot.find("v") != nullptr && snapshot.find("v")->data == "v",
+           "copy keeps stored payload");
+    expect(o.find("v") != nullptr && o.find("v")->data == "v", "original keeps stored payload");
+}
+
+void test_copy_detaches_pointer_payload() {
+    using Payload = std::shared_ptr<std::string>;
+    auto hash = [](const Payload& p) { return *p; };
+    auto copy = [](const Payload& p) { return std::make_shared<std::string>(*p); };
+    odds::OddsUint64<Payload, std::string, decltype(hash), decltype(copy)> o{hash, copy};
+    expect(o.add(std::make_shared<std::string>("v"), 1).ok(), "pointer add");
+    auto snapshot = o.copy();
+    const auto* original = o.find("v");
+    const auto* cloned = snapshot.find("v");
+    expect(original != nullptr && cloned != nullptr && original->data && cloned->data,
+           "pointer payloads present");
+    expect(original->data.get() != cloned->data.get(), "copy detaches pointer payload");
+    *cloned->data = "changed";
+    expect(*original->data == "v", "mutating copy leaves original payload");
+}
+
 }  // namespace
 
 int main() {
@@ -77,5 +111,7 @@ int main() {
     test_as_reference_copies_hooks_empty();
     test_constructor_stores_hooks();
     test_copy_hook_runs_on_add();
+    test_copy_clones_stored_payload();
+    test_copy_detaches_pointer_payload();
     return finish_tests("uint64 odds tests");
 }
