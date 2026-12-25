@@ -295,7 +295,7 @@ auto as_ints = labels.translate<int, int>(
     [](int n) { return n; });
 ```
 
-`translate` returns a hash-only distribution of the same weight type. On failure it returns an empty distribution.
+`translate` clones each source entry through `CopyFn`, then returns a hash-only distribution of the same weight type. On failure it returns an empty distribution.
 
 ## 25d6 walkthrough
 

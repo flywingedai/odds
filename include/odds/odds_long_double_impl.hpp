@@ -1164,8 +1164,9 @@ auto OddsLongDouble<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveF
     -> OddsLongDouble<D2, H2, HashFn2> {
     OddsLongDouble<D2, H2, HashFn2> out{std::move(hash)};
     for (const Entry& entry : entries_) {
-        D2 mapped = map(entry);
-        if (!out.add(std::move(mapped), entry.weight)) {
+        const Entry cloned = copy_entry_long_double(entry, copy_function);
+        D2 mapped = map(cloned);
+        if (!out.add(std::move(mapped), cloned.weight)) {
             return OddsLongDouble<D2, H2, HashFn2>{std::move(out.hash_function)};
         }
     }

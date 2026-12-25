@@ -1065,8 +1065,9 @@ auto OddsBigInt<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn,
     -> OddsBigInt<D2, H2, HashFn2> {
     OddsBigInt<D2, H2, HashFn2> out{std::move(hash)};
     for (const Entry& entry : entries_) {
-        D2 mapped = map(entry);
-        if (!out.add(std::move(mapped), entry.weight)) {
+        const Entry cloned = copy_entry_bigint(entry, copy_function);
+        D2 mapped = map(cloned);
+        if (!out.add(std::move(mapped), cloned.weight)) {
             return OddsBigInt<D2, H2, HashFn2>{std::move(out.hash_function)};
         }
     }
