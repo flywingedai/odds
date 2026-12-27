@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- `OddsBigInt::weight_as_percent` scales exact mass by 100 before converting to `double`, and uses a scale-safe `bigint_ratio_as_double` helper so huge masses no longer overflow or underflow to non-finite percentages ([#38](https://github.com/flywingedai/odds/issues/38), [#39](https://github.com/flywingedai/odds/pull/39)).
+- `OddsBigInt::weight_as_percent` computes the percentage from exact `BigInt` masses before rounding to `double`, preventing spurious `NaN` for huge masses and preserving representable tiny percentages ([#38](https://github.com/flywingedai/odds/issues/38), [#39](https://github.com/flywingedai/odds/pull/39)).
 
 ### Added
 
