@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1 — 2026-12-27
+
+### Fixed
+
+- `OddsBigInt::weight_as_percent` scales exact mass by 100 before converting to `double`, and uses a scale-safe `bigint_ratio_as_double` helper so huge masses no longer overflow or underflow to non-finite percentages ([#38](https://github.com/flywingedai/odds/issues/38), [#39](https://github.com/flywingedai/odds/pull/39)).
+
+### Added
+
+- Public `bigint_ratio_as_double` for IEEE binary64 ratio rounding from exact unsigned `BigInt` operands ([#39](https://github.com/flywingedai/odds/pull/39)).
+
 ## 0.1.0 — 2026-12-25
 
 Internal release for use before a public 1.0.0.
