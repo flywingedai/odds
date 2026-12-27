@@ -279,8 +279,11 @@ auto ordered = labels.sorted_entries([](const auto& a, const auto& b) {
 labels.min_entry();
 labels.max_entry();
 if (const auto* hit = labels.find("a")) {
-    labels.weight_as_percent(hit->weight);  // double percentage of exact mass
+    // Scales weight by 100 in BigInt, then rounds (weight * 100) / total to `double`.
+    labels.weight_as_percent(hit->weight);
 }
+
+// `bigint_ratio_as_double(numerator, denominator)` is also available for other normalizations.
 
 std::cout << odds::sort_weight_asc_bigint(*ordered.front(), *ordered.back()) << '\n';
 ```

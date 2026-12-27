@@ -148,18 +148,41 @@ void test_ratio_as_double() {
     expect(std::abs(odds::bigint_ratio_as_double(quarter, total) - 0.25) < 1e-12,
            "quarter of huge total");
 
-    odds::BigInt one_limb{std::numeric_limits<std::uint64_t>::max()};
-    odds::BigInt many_limbs{1};
-    odds::shift_left_bits(many_limbs, 5000);
-    expect(std::abs(odds::bigint_ratio_as_double(one_limb, many_limbs) -
-                    static_cast<double>(std::numeric_limits<std::uint64_t>::max()) /
-                        std::ldexp(1.0, 5000)) < 1e-6,
+    odds::BigInt wide_den;
+    odds::set_bit(wide_den, 5000);
+    odds::BigInt narrow_num{std::numeric_limits<std::uint64_t>::max()};
+    const double narrow_over_wide =
+        odds::bigint_ratio_as_double(narrow_num, wide_den);
+    const double narrow_expected =
+        static_cast<double>(std::numeric_limits<std::uint64_t>::max()) / std::ldexp(1.0, 5000);
+    expect(std::abs(narrow_over_wide - narrow_expected) <
+               std::max(1e-12, narrow_expected * 1e-6),
            "single limb over wide denominator");
 
-    odds::BigInt over{1};
-    odds::shift_left_bits(over, 5000);
-    const double over_ratio = odds::bigint_ratio_as_double(over, odds::BigInt{1});
-    expect(std::isinf(over_ratio) && over_ratio > 0.0, "huge ratio is positive infinity");
+    odds::BigInt finite_num;
+    odds::set_bit(finite_num, 1020);
+    const double finite_huge = odds::bigint_ratio_as_double(finite_num, odds::BigInt{1});
+    expect(std::isfinite(finite_huge) && finite_huge == std::ldexp(1.0, 1020),
+           "2^1020 ratio stays finite");
+
+    odds::BigInt overflow_num;
+    odds::set_bit(overflow_num, 1075);
+    expect(std::isinf(odds::bigint_ratio_as_double(overflow_num, odds::BigInt{1})),
+           "ratio above double range rounds to infinity");
+
+    odds::BigInt over_den{1};
+    odds::set_bit(over_den, 20);
+    odds::BigInt over_num = over_den;
+    over_num -= odds::BigInt{1};
+    const double below_one = odds::bigint_ratio_as_double(over_num, over_den);
+    expect(below_one < 1.0 && below_one > 1.0 - 1e-5,
+           "(total-1)/total stays below 1");
+
+    odds::BigInt subnormal_den;
+    odds::set_bit(subnormal_den, 1076);
+    const double subnormal = odds::bigint_ratio_as_double(odds::BigInt{100}, subnormal_den);
+    const double subnormal_expected = 25.0 * std::numeric_limits<double>::denorm_min();
+    expect(subnormal == subnormal_expected, "subnormal ratio");
 }
 
 }  // namespace

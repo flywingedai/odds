@@ -245,34 +245,6 @@ inline BigInt& shift_left_one(BigInt& value) {
     return value;
 }
 
-inline void shift_left_bits(BigInt& value, std::size_t bits) {
-    while (bits >= 64) {
-        value.limbs.insert(value.limbs.begin(), 0);
-        bits -= 64;
-    }
-    for (std::size_t i = 0; i < bits; ++i) {
-        shift_left_one(value);
-    }
-}
-
-inline void shift_right_bits(BigInt& value, std::size_t bits) {
-    while (bits >= 64 && !value.limbs.empty()) {
-        value.limbs.erase(value.limbs.begin());
-        bits -= 64;
-    }
-    while (bits-- > 0) {
-        std::uint64_t carry = 0;
-        for (std::size_t i = value.limbs.size(); i-- > 0;) {
-            const std::uint64_t next = value.limbs[i] << 63;
-            value.limbs[i] = (value.limbs[i] >> 1) | carry;
-            carry = next;
-        }
-        while (!value.limbs.empty() && value.limbs.back() == 0) {
-            value.limbs.pop_back();
-        }
-    }
-}
-
 /// Divide `num` by `den`. `den` must be non-zero.
 inline void divmod(const BigInt& num, const BigInt& den, BigInt& quot, BigInt& rem) {
     quot = BigInt{};
@@ -337,58 +309,128 @@ inline double bigint_to_double(const BigInt& value) {
 
 namespace detail {
 
-inline double bigint_top_mantissa_as_double(const BigInt& value, std::size_t mantissa_bits) {
-    const std::size_t bits = bit_length(value);
-    if (bits == 0) {
-        return 0.0;
+constexpr int kDoubleMantissaBits = 53;
+constexpr int kDoubleMinExponent = -1074;
+constexpr int kDoubleMaxExponent = 1024;
+
+inline int signed_bit_length_diff(const BigInt& numerator, const BigInt& denominator) {
+    const std::size_t num_bits = bit_length(numerator);
+    const std::size_t den_bits = bit_length(denominator);
+    if (num_bits >= den_bits) {
+        const std::size_t delta = num_bits - den_bits;
+        return delta > static_cast<std::size_t>(kDoubleMaxExponent) ? kDoubleMaxExponent
+                                                                    : static_cast<int>(delta);
     }
-    if (bits <= mantissa_bits) {
-        std::uint64_t small = 0;
-        if (value.to_uint64(small)) {
-            return static_cast<double>(small);
+    const std::size_t delta = den_bits - num_bits;
+    return delta > static_cast<std::size_t>(kDoubleMaxExponent) ? -kDoubleMaxExponent
+                                                                : -static_cast<int>(delta);
+}
+
+inline void bigint_shift_left(BigInt& value, std::size_t bits) {
+    if (bits == 0 || value.is_zero()) {
+        return;
+    }
+    const std::size_t whole_limbs = bits / 64;
+    const std::size_t rem_bits = bits % 64;
+    if (whole_limbs > 0) {
+        value.limbs.insert(value.limbs.begin(), whole_limbs, 0);
+    }
+    if (rem_bits == 0) {
+        return;
+    }
+    std::uint64_t carry = 0;
+    for (std::uint64_t& limb : value.limbs) {
+        const std::uint64_t next_carry = limb >> (64 - rem_bits);
+        limb = (limb << rem_bits) | carry;
+        carry = next_carry;
+    }
+    if (carry != 0) {
+        value.limbs.push_back(carry);
+    }
+}
+
+inline void bigint_shift_right(BigInt& value, std::size_t bits) {
+    if (bits == 0 || value.is_zero()) {
+        return;
+    }
+    const std::size_t whole_limbs = bits / 64;
+    const std::size_t rem_bits = bits % 64;
+    if (whole_limbs >= value.limbs.size()) {
+        value.limbs.clear();
+        return;
+    }
+    if (whole_limbs > 0) {
+        value.limbs.erase(value.limbs.begin(),
+                          value.limbs.begin() + static_cast<std::ptrdiff_t>(whole_limbs));
+    }
+    if (rem_bits == 0) {
+        while (!value.limbs.empty() && value.limbs.back() == 0) {
+            value.limbs.pop_back();
         }
-        return bigint_to_double(value);
+        return;
     }
-    const std::size_t drop = bits - mantissa_bits;
-    BigInt top = value;
-    shift_right_bits(top, drop);
-    std::uint64_t small = 0;
-    if (!top.to_uint64(small)) {
-        return bigint_to_double(top);
+    std::uint64_t carry = 0;
+    for (std::size_t i = value.limbs.size(); i-- > 0;) {
+        const std::uint64_t limb = value.limbs[i];
+        value.limbs[i] = (limb >> rem_bits) | (carry << (64 - rem_bits));
+        carry = limb & ((std::uint64_t{1} << rem_bits) - 1);
     }
-    return std::ldexp(static_cast<double>(small), static_cast<int>(drop));
+    while (!value.limbs.empty() && value.limbs.back() == 0) {
+        value.limbs.pop_back();
+    }
 }
 
-inline double bigint_quotient_as_double(const BigInt& quot) {
-    if (quot.is_zero()) {
-        return 0.0;
+inline bool bigint_sticky_low_bits(const BigInt& value, std::size_t bits) {
+    if (bits == 0 || value.is_zero()) {
+        return false;
     }
-    const std::size_t bits = bit_length(quot);
-    if (bits > 1024) {
-        return std::numeric_limits<double>::infinity();
+    const std::size_t whole_limbs = bits / 64;
+    const std::size_t rem_bits = bits % 64;
+    if (whole_limbs >= value.limbs.size()) {
+        return !value.is_zero();
     }
-    return bigint_top_mantissa_as_double(quot, 53);
+    if (rem_bits > 0) {
+        for (std::size_t i = 0; i < whole_limbs; ++i) {
+            if (value.limbs[i] != 0) {
+                return true;
+            }
+        }
+        return (value.limbs[whole_limbs] & ((std::uint64_t{1} << rem_bits) - 1)) != 0;
+    }
+    for (std::size_t i = 0; i < whole_limbs; ++i) {
+        if (value.limbs[i] != 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
-inline double bigint_fraction_as_double(const BigInt& rem, const BigInt& den) {
-    const std::size_t rem_bits = bit_length(rem);
-    const std::size_t den_bits = bit_length(den);
-    const std::size_t shift =
-        (den_bits > rem_bits ? den_bits - rem_bits : 0) + 53;
-    BigInt scaled = rem;
-    shift_left_bits(scaled, shift);
-    const BigInt frac = scaled / den;
-    return std::ldexp(bigint_top_mantissa_as_double(frac, 53),
-                      -static_cast<int>(shift));
+inline int compare_to_den_scaled(const BigInt& numerator, const BigInt& denominator,
+                                 int exponent_diff) {
+    if (exponent_diff >= 0) {
+        BigInt scaled_denominator = denominator;
+        bigint_shift_left(scaled_denominator, static_cast<std::size_t>(exponent_diff));
+        if (numerator < scaled_denominator) {
+            return -1;
+        }
+        if (numerator > scaled_denominator) {
+            return 1;
+        }
+        return 0;
+    }
+    BigInt scaled_numerator = numerator;
+    bigint_shift_right(scaled_numerator, static_cast<std::size_t>(-exponent_diff));
+    if (scaled_numerator < denominator) {
+        return -1;
+    }
+    if (scaled_numerator > denominator) {
+        return 1;
+    }
+    return 0;
 }
 
-}  // namespace detail
-
-/// Exact unsigned ratio `numerator / denominator` as `double`, scaling before any
-/// lossy conversion of the full operands. `denominator` must be non-zero. Returns
-/// NaN when `denominator` is zero, 0 when `numerator` is zero, and infinity when
-/// the ratio exceeds the finite range of `double`.
-inline double bigint_ratio_as_double(const BigInt& numerator, const BigInt& denominator) {
+inline double bigint_ratio_round_to_double(const BigInt& numerator,
+                                             const BigInt& denominator) {
     if (denominator.is_zero()) {
         return std::numeric_limits<double>::quiet_NaN();
     }
@@ -398,19 +440,90 @@ inline double bigint_ratio_as_double(const BigInt& numerator, const BigInt& deno
     if (numerator == denominator) {
         return 1.0;
     }
+
     std::uint64_t num_small = 0;
     std::uint64_t den_small = 0;
     if (numerator.to_uint64(num_small) && denominator.to_uint64(den_small)) {
         return static_cast<double>(num_small) / static_cast<double>(den_small);
     }
-    BigInt quot;
-    BigInt rem;
-    divmod(numerator, denominator, quot, rem);
-    double out = detail::bigint_quotient_as_double(quot);
-    if (!rem.is_zero()) {
-        out += detail::bigint_fraction_as_double(rem, denominator);
+
+    int exponent_diff = signed_bit_length_diff(numerator, denominator);
+    const int compared = compare_to_den_scaled(numerator, denominator, exponent_diff);
+    if (compared < 0) {
+        --exponent_diff;
+    } else if (compared > 0) {
+        ++exponent_diff;
     }
-    return out;
+
+    const long long scale_shift =
+        static_cast<long long>(kDoubleMantissaBits + 1) -
+        static_cast<long long>(exponent_diff);
+
+    BigInt quotient;
+    BigInt remainder;
+    const BigInt* round_denominator = &denominator;
+    BigInt scaled_denominator;
+
+    if (scale_shift >= 0) {
+        const std::size_t shift = static_cast<std::size_t>(scale_shift);
+        BigInt scaled_numerator = numerator;
+        bigint_shift_left(scaled_numerator, shift);
+        divmod(scaled_numerator, denominator, quotient, remainder);
+    } else {
+        const std::size_t shift = static_cast<std::size_t>(-scale_shift);
+        scaled_denominator = denominator;
+        bigint_shift_left(scaled_denominator, shift);
+        round_denominator = &scaled_denominator;
+        divmod(numerator, scaled_denominator, quotient, remainder);
+    }
+
+    int exp_adjust = 0;
+    bool sticky = false;
+    while (bit_length(quotient) > static_cast<std::size_t>(kDoubleMantissaBits + 1)) {
+        sticky = sticky || bigint_sticky_low_bits(quotient, 1);
+        bigint_shift_right(quotient, 1);
+        ++exp_adjust;
+    }
+
+    if (quotient.is_zero()) {
+        return sticky ? std::ldexp(1.0, kDoubleMinExponent) : 0.0;
+    }
+
+    std::uint64_t significand = 0;
+    if (!quotient.to_uint64(significand)) {
+        return std::numeric_limits<double>::infinity();
+    }
+
+    if (!remainder.is_zero()) {
+        BigInt twice_remainder = remainder;
+        twice_remainder += remainder;
+        if (twice_remainder > *round_denominator) {
+            ++significand;
+        } else if (twice_remainder == *round_denominator &&
+                   ((significand & 1) != 0 || sticky)) {
+            ++significand;
+        }
+    } else if (sticky && (significand & 1) != 0) {
+        ++significand;
+    }
+
+    if (significand >= (std::uint64_t{1} << (kDoubleMantissaBits + 1))) {
+        significand >>= 1;
+        ++exp_adjust;
+    }
+
+    const int exponent = -static_cast<int>(scale_shift) + exp_adjust;
+    return std::ldexp(static_cast<double>(significand), exponent);
+}
+
+}  // namespace detail
+
+/// Unsigned ratio `numerator / denominator` rounded to the nearest `double`, ties to even.
+/// `denominator` must be non-zero. Returns NaN when `denominator` is zero and 0 when
+/// `numerator` is zero. Very large ratios may round to the largest finite `double` or
+/// infinity; very small positive ratios may round to a subnormal or 0.
+inline double bigint_ratio_as_double(const BigInt& numerator, const BigInt& denominator) {
+    return detail::bigint_ratio_round_to_double(numerator, denominator);
 }
 
 inline std::string bigint_string(BigInt value);
