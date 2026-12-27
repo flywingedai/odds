@@ -10,6 +10,12 @@
 
 namespace {
 
+odds::BigInt pow2(std::size_t exponent) {
+    odds::BigInt value;
+    odds::set_bit(value, exponent);
+    return value;
+}
+
 void test_construct_and_query() {
     const odds::BigInt zero;
     expect(zero.is_zero() && !zero.is_one(), "default BigInt is zero");
@@ -145,44 +151,50 @@ void test_ratio_as_double() {
     total += huge;
     total += huge;
     expect(odds::bigint_ratio_as_double(huge, huge) == 1.0, "equal huge ratio is 1");
-    expect(std::abs(odds::bigint_ratio_as_double(quarter, total) - 0.25) < 1e-12,
-           "quarter of huge total");
+    expect(odds::bigint_ratio_as_double(quarter, total) == 0.25, "quarter of huge total");
 
-    odds::BigInt wide_den;
-    odds::set_bit(wide_den, 5000);
-    odds::BigInt narrow_num{std::numeric_limits<std::uint64_t>::max()};
-    const double narrow_over_wide =
-        odds::bigint_ratio_as_double(narrow_num, wide_den);
-    const double narrow_expected =
-        static_cast<double>(std::numeric_limits<std::uint64_t>::max()) / std::ldexp(1.0, 5000);
-    expect(std::abs(narrow_over_wide - narrow_expected) <
-               std::max(1e-12, narrow_expected * 1e-6),
-           "single limb over wide denominator");
+    odds::BigInt wide_den = pow2(100);
+    expect(odds::bigint_ratio_as_double(odds::BigInt{3}, wide_den) == std::ldexp(3.0, -100),
+           "3 / 2^100 exact");
 
-    odds::BigInt finite_num;
-    odds::set_bit(finite_num, 1020);
-    const double finite_huge = odds::bigint_ratio_as_double(finite_num, odds::BigInt{1});
-    expect(std::isfinite(finite_huge) && finite_huge == std::ldexp(1.0, 1020),
-           "2^1020 ratio stays finite");
+    const odds::BigInt two53p1 = pow2(53) + odds::BigInt{1};
+    expect(odds::bigint_ratio_as_double(two53p1, odds::BigInt{3}) == 3002399751580331.0,
+           "(2^53+1)/3 exact");
 
-    odds::BigInt overflow_num;
-    odds::set_bit(overflow_num, 1075);
-    expect(std::isinf(odds::bigint_ratio_as_double(overflow_num, odds::BigInt{1})),
-           "ratio above double range rounds to infinity");
+    const odds::BigInt pow80 = pow2(80);
+    odds::BigInt tie_num = pow80;
+    tie_num += pow2(27);
+    expect(odds::bigint_ratio_as_double(tie_num, odds::BigInt{1}) == std::ldexp(1.0, 80),
+           "ties to even at 2^80");
+    odds::BigInt up_num = tie_num;
+    up_num += odds::BigInt{1};
+    expect(odds::bigint_ratio_as_double(up_num, odds::BigInt{1}) ==
+               std::nextafter(std::ldexp(1.0, 80), std::numeric_limits<double>::infinity()),
+           "round up to nextafter 2^80");
 
-    odds::BigInt over_den{1};
-    odds::set_bit(over_den, 20);
-    odds::BigInt over_num = over_den;
-    over_num -= odds::BigInt{1};
-    const double below_one = odds::bigint_ratio_as_double(over_num, over_den);
-    expect(below_one < 1.0 && below_one > 1.0 - 1e-5,
-           "(total-1)/total stays below 1");
+    odds::BigInt near_max = pow2(1024);
+    near_max -= pow2(971);
+    near_max += pow2(970);
+    near_max -= odds::BigInt{1};
+    expect(odds::bigint_ratio_as_double(near_max, odds::BigInt{1}) ==
+               std::numeric_limits<double>::max(),
+           "DBL_MAX + 2^970 - 1 rounds to max");
+    odds::BigInt midpoint = near_max;
+    midpoint += pow2(969);
+    expect(std::isinf(odds::bigint_ratio_as_double(midpoint, odds::BigInt{1})),
+           "overflow midpoint rounds to infinity");
 
-    odds::BigInt subnormal_den;
-    odds::set_bit(subnormal_den, 1076);
-    const double subnormal = odds::bigint_ratio_as_double(odds::BigInt{100}, subnormal_den);
-    const double subnormal_expected = 25.0 * std::numeric_limits<double>::denorm_min();
-    expect(subnormal == subnormal_expected, "subnormal ratio");
+    odds::BigInt tiny_den = pow2(1075);
+    tiny_den += odds::BigInt{3};
+    expect(odds::bigint_ratio_as_double(odds::BigInt{3}, tiny_den) ==
+               std::numeric_limits<double>::denorm_min(),
+           "3/(2^1075+3) is denorm_min");
+
+    odds::BigInt pow100 = pow2(100);
+    odds::BigInt near_one_num = pow100;
+    near_one_num -= odds::BigInt{1};
+    expect(odds::bigint_ratio_as_double(near_one_num, pow100) == 1.0,
+           "(2^100-1)/2^100 rounds to 1");
 }
 
 }  // namespace
