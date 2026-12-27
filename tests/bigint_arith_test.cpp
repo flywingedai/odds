@@ -1,6 +1,7 @@
 #include "odds/bigint.hpp"
 #include "uint64_test_support.hpp"
 
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <sstream>
@@ -8,6 +9,12 @@
 #include <vector>
 
 namespace {
+
+odds::BigInt pow2(std::size_t exponent) {
+    odds::BigInt value;
+    odds::set_bit(value, exponent);
+    return value;
+}
 
 void test_construct_and_query() {
     const odds::BigInt zero;
@@ -128,6 +135,68 @@ void test_product_range_and_string() {
     expect(odds::bigint_to_double(odds::BigInt{7}) == 7.0, "small bigint to double");
 }
 
+void test_ratio_as_double() {
+    expect(odds::bigint_ratio_as_double(odds::BigInt{}, odds::BigInt{9}) == 0.0,
+           "ratio zero numerator");
+    expect(std::isnan(odds::bigint_ratio_as_double(odds::BigInt{1}, odds::BigInt{})),
+           "ratio zero denominator is NaN");
+    expect(odds::bigint_ratio_as_double(odds::BigInt{1}, odds::BigInt{4}) == 0.25,
+           "small ratio");
+
+    odds::BigInt huge;
+    odds::set_bit(huge, 2500);
+    const odds::BigInt quarter = huge;
+    odds::BigInt total = huge;
+    total += huge;
+    total += huge;
+    total += huge;
+    expect(odds::bigint_ratio_as_double(huge, huge) == 1.0, "equal huge ratio is 1");
+    expect(odds::bigint_ratio_as_double(quarter, total) == 0.25, "quarter of huge total");
+
+    odds::BigInt wide_den = pow2(100);
+    expect(odds::bigint_ratio_as_double(odds::BigInt{3}, wide_den) == std::ldexp(3.0, -100),
+           "3 / 2^100 exact");
+
+    const odds::BigInt two53p1 = pow2(53) + odds::BigInt{1};
+    expect(odds::bigint_ratio_as_double(two53p1, odds::BigInt{3}) == 3002399751580331.0,
+           "(2^53+1)/3 exact");
+
+    const odds::BigInt pow80 = pow2(80);
+    odds::BigInt tie_num = pow80;
+    tie_num += pow2(27);
+    expect(odds::bigint_ratio_as_double(tie_num, odds::BigInt{1}) == std::ldexp(1.0, 80),
+           "ties to even at 2^80");
+    odds::BigInt up_num = tie_num;
+    up_num += odds::BigInt{1};
+    expect(odds::bigint_ratio_as_double(up_num, odds::BigInt{1}) ==
+               std::nextafter(std::ldexp(1.0, 80), std::numeric_limits<double>::infinity()),
+           "round up to nextafter 2^80");
+
+    odds::BigInt near_max = pow2(1024);
+    near_max -= pow2(971);
+    near_max += pow2(970);
+    near_max -= odds::BigInt{1};
+    expect(odds::bigint_ratio_as_double(near_max, odds::BigInt{1}) ==
+               std::numeric_limits<double>::max(),
+           "DBL_MAX + 2^970 - 1 rounds to max");
+    odds::BigInt midpoint = near_max;
+    midpoint += pow2(969);
+    expect(std::isinf(odds::bigint_ratio_as_double(midpoint, odds::BigInt{1})),
+           "overflow midpoint rounds to infinity");
+
+    odds::BigInt tiny_den = pow2(1075);
+    tiny_den += odds::BigInt{3};
+    expect(odds::bigint_ratio_as_double(odds::BigInt{3}, tiny_den) ==
+               std::numeric_limits<double>::denorm_min(),
+           "3/(2^1075+3) is denorm_min");
+
+    odds::BigInt pow100 = pow2(100);
+    odds::BigInt near_one_num = pow100;
+    near_one_num -= odds::BigInt{1};
+    expect(odds::bigint_ratio_as_double(near_one_num, pow100) == 1.0,
+           "(2^100-1)/2^100 rounds to 1");
+}
+
 }  // namespace
 
 int main() {
@@ -138,5 +207,6 @@ int main() {
     test_div_mod_gcd();
     test_bits_and_shift();
     test_product_range_and_string();
+    test_ratio_as_double();
     return finish_tests("bigint arith tests");
 }

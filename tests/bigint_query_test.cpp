@@ -2,6 +2,7 @@
 #include "uint64_test_support.hpp"
 
 #include <cmath>
+#include <limits>
 #include <memory>
 #include <random>
 #include <set>
@@ -131,6 +132,53 @@ void test_conditions_split_translate() {
            "translate maps payloads");
 }
 
+void test_weight_as_percent_huge_masses() {
+    odds::BigInt mass;
+    odds::set_bit(mass, 2600);
+    const odds::BigInt total = mass + mass + mass + mass;
+
+    StringOdds labels{identity_hash};
+    expect(labels.add("hit", mass).ok(), "seed huge percent");
+    expect(labels.add("miss", total - mass).ok(), "seed huge complement");
+
+    const double percent = labels.weight_as_percent(mass);
+    expect(std::isfinite(percent), "huge weight_as_percent is finite");
+    expect(std::abs(percent - 25.0) < 1e-9, "huge weight_as_percent is 25%");
+
+    StringOdds equal{identity_hash};
+    expect(equal.add("only", mass).ok(), "seed equal huge mass");
+    const double hundred = equal.weight_as_percent(mass);
+    expect(std::isfinite(hundred) && std::abs(hundred - 100.0) < 1e-9,
+           "equal huge masses yield 100%");
+
+    StringOdds empty{identity_hash};
+    expect(empty.weight_as_percent(mass) == 0.0, "empty total still yields 0%");
+
+    odds::BigInt weight_2_1020;
+    odds::set_bit(weight_2_1020, 1020);
+    StringOdds pm{identity_hash};
+    expect(pm.add("a", weight_2_1020).ok() && pm.add("b", weight_2_1020).ok() &&
+               pm.add("c", weight_2_1020).ok() && pm.add("d", weight_2_1020).ok(),
+           "seed 2^1020 quarter mass");
+    expect(std::abs(pm.weight_as_percent(weight_2_1020) - 25.0) < 1e-9,
+           "pre-multiply 100*2^1020 over 4*2^1020 is 25%");
+
+    StringOdds over{identity_hash};
+    expect(over.add("big", total).ok(), "seed above-total weight");
+    expect(over.weight_as_percent(total + mass) > 100.0, "weight above total exceeds 100%");
+
+    odds::BigInt tiny_total;
+    odds::set_bit(tiny_total, 1076);
+    StringOdds subn{identity_hash};
+    expect(subn.add("hit", odds::BigInt{1}).ok() &&
+               subn.add("miss", tiny_total - odds::BigInt{1}).ok(),
+           "seed subnormal percent");
+    const double subnormal_percent = subn.weight_as_percent(odds::BigInt{1});
+    const double subnormal_expected = 25.0 * std::numeric_limits<double>::denorm_min();
+    expect(subnormal_percent == subnormal_expected,
+           "subnormal percentage from exact 100/total");
+}
+
 void test_translate_clones_pointer_payload() {
     using Payload = std::shared_ptr<std::string>;
     using PtrEntry = odds::EntryBigInt<Payload, std::string>;
@@ -158,6 +206,7 @@ int main() {
     test_introspection();
     test_first_without_default_ctor();
     test_conditions_split_translate();
+    test_weight_as_percent_huge_masses();
     test_translate_clones_pointer_payload();
     return finish_tests("bigint query tests");
 }
