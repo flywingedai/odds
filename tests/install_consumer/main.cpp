@@ -5,10 +5,10 @@
 #include <string>
 
 int main() {
-    if (ODDS_VERSION_MAJOR != 0 || ODDS_VERSION_MINOR != 1 || ODDS_VERSION_PATCH != 0) {
+    if (ODDS_VERSION_MAJOR != 0 || ODDS_VERSION_MINOR != 1 || ODDS_VERSION_PATCH != 1) {
         return 1;
     }
-    if (std::strcmp(ODDS_VERSION, "0.1.0") != 0) {
+    if (std::strcmp(ODDS_VERSION, "0.1.1") != 0) {
         return 1;
     }
 

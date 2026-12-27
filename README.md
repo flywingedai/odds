@@ -45,11 +45,11 @@ target_link_libraries(my_app PRIVATE odds::odds)
 Or use an installed package:
 
 ```cmake
-find_package(odds 0.1.0 REQUIRED)
+find_package(odds 0.1.1 REQUIRED)
 target_link_libraries(my_app PRIVATE odds::odds)
 ```
 
-Include the umbrella header or a single backend. The public `include/` tree is self-contained, including `odds/version.hpp` (`ODDS_VERSION` is `"0.1.0"`):
+Include the umbrella header or a single backend. The public `include/` tree is self-contained, including `odds/version.hpp` (`ODDS_VERSION` is `"0.1.1"`):
 
 ```cpp
 #include <odds/odds.hpp>
