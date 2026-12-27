@@ -1023,7 +1023,7 @@ double OddsBigInt<D, H, HashFn, CopyFn, CombineFn, CombineInPlaceFn, ConvolveFn,
     if (total_.is_zero()) {
         return 0.0;
     }
-    return 100.0 * bigint_to_double(weight) / bigint_to_double(total_);
+    return 100.0 * bigint_ratio_as_double(weight, total_);
 }
 
 template <class D, HashKey H, class HashFn, class CopyFn, class CombineFn,

@@ -131,6 +131,30 @@ void test_conditions_split_translate() {
            "translate maps payloads");
 }
 
+void test_weight_as_percent_huge_masses() {
+    odds::BigInt mass;
+    odds::set_bit(mass, 2600);
+    const odds::BigInt total = mass + mass + mass + mass;
+
+    StringOdds labels{identity_hash};
+    expect(labels.add("hit", mass).ok(), "seed huge percent");
+    expect(labels.add("miss", total - mass).ok(), "seed huge complement");
+
+    const double percent = labels.weight_as_percent(mass);
+    expect(std::isfinite(percent), "huge weight_as_percent is finite");
+    expect(std::abs(percent - 25.0) < 1e-9, "huge weight_as_percent is 25%");
+
+    StringOdds equal{identity_hash};
+    expect(equal.add("only", mass).ok(), "seed equal huge mass");
+    const double hundred =
+        equal.weight_as_percent(mass);
+    expect(std::isfinite(hundred) && std::abs(hundred - 100.0) < 1e-9,
+           "equal huge masses yield 100%");
+
+    StringOdds empty{identity_hash};
+    expect(empty.weight_as_percent(mass) == 0.0, "empty total still yields 0%");
+}
+
 void test_translate_clones_pointer_payload() {
     using Payload = std::shared_ptr<std::string>;
     using PtrEntry = odds::EntryBigInt<Payload, std::string>;
@@ -158,6 +182,7 @@ int main() {
     test_introspection();
     test_first_without_default_ctor();
     test_conditions_split_translate();
+    test_weight_as_percent_huge_masses();
     test_translate_clones_pointer_payload();
     return finish_tests("bigint query tests");
 }

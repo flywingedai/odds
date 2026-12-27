@@ -1,6 +1,7 @@
 #include "odds/bigint.hpp"
 #include "uint64_test_support.hpp"
 
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <sstream>
@@ -128,6 +129,39 @@ void test_product_range_and_string() {
     expect(odds::bigint_to_double(odds::BigInt{7}) == 7.0, "small bigint to double");
 }
 
+void test_ratio_as_double() {
+    expect(odds::bigint_ratio_as_double(odds::BigInt{}, odds::BigInt{9}) == 0.0,
+           "ratio zero numerator");
+    expect(std::isnan(odds::bigint_ratio_as_double(odds::BigInt{1}, odds::BigInt{})),
+           "ratio zero denominator is NaN");
+    expect(odds::bigint_ratio_as_double(odds::BigInt{1}, odds::BigInt{4}) == 0.25,
+           "small ratio");
+
+    odds::BigInt huge;
+    odds::set_bit(huge, 2500);
+    const odds::BigInt quarter = huge;
+    odds::BigInt total = huge;
+    total += huge;
+    total += huge;
+    total += huge;
+    expect(odds::bigint_ratio_as_double(huge, huge) == 1.0, "equal huge ratio is 1");
+    expect(std::abs(odds::bigint_ratio_as_double(quarter, total) - 0.25) < 1e-12,
+           "quarter of huge total");
+
+    odds::BigInt one_limb{std::numeric_limits<std::uint64_t>::max()};
+    odds::BigInt many_limbs{1};
+    odds::shift_left_bits(many_limbs, 5000);
+    expect(std::abs(odds::bigint_ratio_as_double(one_limb, many_limbs) -
+                    static_cast<double>(std::numeric_limits<std::uint64_t>::max()) /
+                        std::ldexp(1.0, 5000)) < 1e-6,
+           "single limb over wide denominator");
+
+    odds::BigInt over{1};
+    odds::shift_left_bits(over, 5000);
+    const double over_ratio = odds::bigint_ratio_as_double(over, odds::BigInt{1});
+    expect(std::isinf(over_ratio) && over_ratio > 0.0, "huge ratio is positive infinity");
+}
+
 }  // namespace
 
 int main() {
@@ -138,5 +172,6 @@ int main() {
     test_div_mod_gcd();
     test_bits_and_shift();
     test_product_range_and_string();
+    test_ratio_as_double();
     return finish_tests("bigint arith tests");
 }

@@ -3,8 +3,10 @@
 #include "odds/uint128.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <ostream>
 #include <string>
 #include <utility>
@@ -243,6 +245,34 @@ inline BigInt& shift_left_one(BigInt& value) {
     return value;
 }
 
+inline void shift_left_bits(BigInt& value, std::size_t bits) {
+    while (bits >= 64) {
+        value.limbs.insert(value.limbs.begin(), 0);
+        bits -= 64;
+    }
+    for (std::size_t i = 0; i < bits; ++i) {
+        shift_left_one(value);
+    }
+}
+
+inline void shift_right_bits(BigInt& value, std::size_t bits) {
+    while (bits >= 64 && !value.limbs.empty()) {
+        value.limbs.erase(value.limbs.begin());
+        bits -= 64;
+    }
+    while (bits-- > 0) {
+        std::uint64_t carry = 0;
+        for (std::size_t i = value.limbs.size(); i-- > 0;) {
+            const std::uint64_t next = value.limbs[i] << 63;
+            value.limbs[i] = (value.limbs[i] >> 1) | carry;
+            carry = next;
+        }
+        while (!value.limbs.empty() && value.limbs.back() == 0) {
+            value.limbs.pop_back();
+        }
+    }
+}
+
 /// Divide `num` by `den`. `den` must be non-zero.
 inline void divmod(const BigInt& num, const BigInt& den, BigInt& quot, BigInt& rem) {
     quot = BigInt{};
@@ -301,6 +331,84 @@ inline double bigint_to_double(const BigInt& value) {
     double out = 0.0;
     for (std::size_t i = value.limbs.size(); i-- > 0;) {
         out = out * 18446744073709551616.0 + static_cast<double>(value.limbs[i]);
+    }
+    return out;
+}
+
+namespace detail {
+
+inline double bigint_top_mantissa_as_double(const BigInt& value, std::size_t mantissa_bits) {
+    const std::size_t bits = bit_length(value);
+    if (bits == 0) {
+        return 0.0;
+    }
+    if (bits <= mantissa_bits) {
+        std::uint64_t small = 0;
+        if (value.to_uint64(small)) {
+            return static_cast<double>(small);
+        }
+        return bigint_to_double(value);
+    }
+    const std::size_t drop = bits - mantissa_bits;
+    BigInt top = value;
+    shift_right_bits(top, drop);
+    std::uint64_t small = 0;
+    if (!top.to_uint64(small)) {
+        return bigint_to_double(top);
+    }
+    return std::ldexp(static_cast<double>(small), static_cast<int>(drop));
+}
+
+inline double bigint_quotient_as_double(const BigInt& quot) {
+    if (quot.is_zero()) {
+        return 0.0;
+    }
+    const std::size_t bits = bit_length(quot);
+    if (bits > 1024) {
+        return std::numeric_limits<double>::infinity();
+    }
+    return bigint_top_mantissa_as_double(quot, 53);
+}
+
+inline double bigint_fraction_as_double(const BigInt& rem, const BigInt& den) {
+    const std::size_t rem_bits = bit_length(rem);
+    const std::size_t den_bits = bit_length(den);
+    const std::size_t shift =
+        (den_bits > rem_bits ? den_bits - rem_bits : 0) + 53;
+    BigInt scaled = rem;
+    shift_left_bits(scaled, shift);
+    const BigInt frac = scaled / den;
+    return std::ldexp(bigint_top_mantissa_as_double(frac, 53),
+                      -static_cast<int>(shift));
+}
+
+}  // namespace detail
+
+/// Exact unsigned ratio `numerator / denominator` as `double`, scaling before any
+/// lossy conversion of the full operands. `denominator` must be non-zero. Returns
+/// NaN when `denominator` is zero, 0 when `numerator` is zero, and infinity when
+/// the ratio exceeds the finite range of `double`.
+inline double bigint_ratio_as_double(const BigInt& numerator, const BigInt& denominator) {
+    if (denominator.is_zero()) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    if (numerator.is_zero()) {
+        return 0.0;
+    }
+    if (numerator == denominator) {
+        return 1.0;
+    }
+    std::uint64_t num_small = 0;
+    std::uint64_t den_small = 0;
+    if (numerator.to_uint64(num_small) && denominator.to_uint64(den_small)) {
+        return static_cast<double>(num_small) / static_cast<double>(den_small);
+    }
+    BigInt quot;
+    BigInt rem;
+    divmod(numerator, denominator, quot, rem);
+    double out = detail::bigint_quotient_as_double(quot);
+    if (!rem.is_zero()) {
+        out += detail::bigint_fraction_as_double(rem, denominator);
     }
     return out;
 }
